@@ -5,6 +5,28 @@ Referencias a archivos y líneas según el estado actual del working tree (rama 
 
 ---
 
+## Estado al 06/12/2026 (rama `arreglos-seguridad-y-aromas`)
+
+**Arreglado y probado** (59 pruebas de API contra una base de datos de prueba, todas OK; front revisado en el navegador):
+- 1 a 6: rol al registrarse, JWT_SECRET obligatorio, middleware `isAdmin` en todas las rutas de admin, no se filtran hashes ni correos, subida de archivos segura (solo jpg/png/webp, 5 MB, nombre aleatorio, `nosniff`), logout real.
+- 7, 8, 10, 11: webhook acepta `approved` desde CREADA/PENDIENTE/CANCELADA/EXPIRADA, `rejected` no cancela, sin stock → `PAGADA_SIN_STOCK`, sin doble descuento, cantidades validadas, compras en transacción, preferencia solo para el dueño.
+- 9 (parcial): el webhook compara el monto pagado (si no coincide → `REVISAR_PAGO`) y la preferencia se rechaza si el precio cambió desde la compra.
+- 12 (parcial): back usa `PORT`, `FRONTEND_URL`, `MP_WEBHOOK_URL`; retorno de MP a `/compra/procesar-comprar/:id`.
+- 13 a 17 y 19: editar productos funciona, validaciones con `throw`, includes inválidos, requests colgadas, reseñas (1 por usuario, 1–5, promedio bien calculado), bugs del front.
+- 18 (mitigado): no se puede borrar un aroma usado por alguna variante.
+- Nuevo: **desactivar/reactivar productos y aromas** (estado `INACTIVO`; el público no los ve, la admin sí) y **selector de aroma** en la vista de producto (cambia precio, stock y la URL `?aroma=`).
+
+**Pendiente:**
+- Verificar la firma `x-signature` del webhook de Mercado Pago.
+- `environment.ts` del front sigue apuntando a `localhost:3000` (falta el `environment.prod.ts` al deployar).
+- `schema.prisma`: cambiar `onDelete: Cascade` del aroma por `Restrict` (requiere migración).
+- Reseñas sin exigir compra previa.
+- Rate limit en login y `helmet`.
+- Bundle inicial de 720 kB (warning de budget).
+- `db_lya.sql` con `admin@test.com`; tests automáticos en el repo.
+
+---
+
 ## 🔴 CRÍTICO — seguridad (arreglar antes de poner online)
 
 ### 1. Cualquiera puede hacerse ADMIN al registrarse

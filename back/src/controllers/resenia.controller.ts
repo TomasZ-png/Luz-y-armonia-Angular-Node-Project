@@ -11,17 +11,16 @@ export class ReseniaController{
 
     async createResenia(req: Request, res: Response){
         try {
-            const idUsuario = Number(req.user?.id);
-
-            if(!idUsuario){
-                res.status(400).json('Usuario no logueado');
-            }
-            
+            const idUsuario = req.user!.id;
             const idProducto = Number(req.params.id);
-            const { calificacion, comentario } = req.body;
-            const nuevaResenia = { idUsuario, idProducto, calificacion, comentario }
 
-            const resenia = await reseniaService.createResenia(nuevaResenia);
+            if(!Number.isInteger(idProducto)){
+                return res.status(400).json({error: 'El id del producto no es válido'});
+            }
+
+            const { calificacion, comentario } = req.body ?? {};
+
+            const resenia = await reseniaService.createResenia({ idUsuario, idProducto, calificacion, comentario });
             res.status(200).json(resenia);
         } catch (error: any) {
             res.status(400).json({error: error.message})
@@ -31,6 +30,10 @@ export class ReseniaController{
     async getReseniaByProduct(req: Request, res: Response){
         try {
             const idProducto = Number(req.params.id);
+
+            if(!Number.isInteger(idProducto)){
+                return res.status(400).json({error: 'El id del producto no es válido'});
+            }
 
             const resenias = await reseniaService.getReseniaByProduct(idProducto);
 

@@ -46,10 +46,10 @@ export class LoginComponent implements OnInit, OnDestroy{
     this.loginService.login(data).subscribe({
       next: (res) => {
         this.loginService.guardarUsuarioEnSession(res.usuario);
-        this.router.navigate(['/home']);
+        // Recarga completa para que el header muestre la sesión.
+        window.location.href = '/home';
       },
-      error: (err) => {
-        console.log('error al loguearse', err);
+      error: () => {
         this.error = true;
       }
     })

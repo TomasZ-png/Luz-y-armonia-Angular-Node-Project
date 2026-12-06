@@ -22,7 +22,12 @@
                   <span class="material-symbols-outlined">check_circle</span>
                   Pagado
                 </span>
-              } @else if (compra.estado === 'PENDIENTE_PAGO') {
+              } @else if (compra.estado === 'PAGADA_SIN_STOCK' || compra.estado === 'REVISAR_PAGO') {
+                <span class="status-badge status-pendiente">
+                  <span class="material-symbols-outlined">support_agent</span>
+                  Pagado - en revisión
+                </span>
+              } @else if (compra.estado === 'PENDIENTE_PAGO' || compra.estado === 'CREADA') {
                 <span class="status-badge status-pendiente">
                   <span class="material-symbols-outlined">history_toggle_off</span>
                   Pago pendiente
@@ -55,6 +60,9 @@
                   <img [src]="getPrimerImagen(producto.producto!)" alt="{{producto.producto?.nombre}}" />
                   <div class="data-container">
                     <h3 class="titles-main">{{ producto.producto?.nombre }}</h3>
+                    @if (producto.variante?.Aroma) {
+                      <p class="chiquito-gris">Aroma: {{ producto.variante?.Aroma?.aroma }}</p>
+                    }
                     <p class="chiquito-gris">Cantidad: {{ producto.cantidad }}</p>
                   </div>
                 </div>

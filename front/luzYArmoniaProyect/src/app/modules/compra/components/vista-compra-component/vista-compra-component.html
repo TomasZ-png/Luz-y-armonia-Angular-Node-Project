@@ -16,23 +16,27 @@
         </div>
         <hr class="linea-separadora">
         <div class="status-container">
-          @if(compra.estado !== 'CREADA'){
-            <p class="status" [style.color]="color">
-              <span class="material-symbols-outlined">
-                {{icono}}
-              </span>
-              {{texto}}
-            </p>
+          <p class="status" [style.color]="color">
+            <span class="material-symbols-outlined">
+              {{icono}}
+            </span>
+            {{texto}}
+          </p>
+          @if(errorPago){
+            <p class="status" style="color: red;">{{errorPago}}</p>
           }
         </div>
         <h3>Productos del pedido</h3>
         <div class="productos-container">
-          @for(producto of compra.productos; track producto.idProducto){
+          @for(producto of compra.productos; track producto.id){
             <div class="producto-container">
               <div class="product-section">
                 <img [src]="getPrimerImagen(producto.producto!)" alt="imagen">
                 <div class="data-container">
                   <h3 class="titles-main">{{producto.producto?.nombre}}</h3>
+                  @if (producto.variante?.Aroma) {
+                    <p class="chiquito-gris">Aroma: {{producto.variante?.Aroma?.aroma}}</p>
+                  }
                   <p class="chiquito-gris">Cantidad: {{producto.cantidad}}</p>
                 </div>
               </div>

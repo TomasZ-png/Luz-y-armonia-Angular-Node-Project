@@ -31,15 +31,19 @@
 
   <div class="labels-column">
     <label for="arom">Aromas:
-      @if(isInvalid('idAroma')){
-        <span class="error">*El aroma es obligatorio</span>
+      @if(errorVariantes){
+        <span class="error">*{{errorVariantes}}</span>
       }
     </label>
+    @if(modo === 'editar'){
+      <small>Si desmarcás un aroma se desactiva (no se borra): las compras anteriores quedan intactas y lo podés volver a marcar.</small>
+    }
     <div class="aromas-container">
       @for(aroma of aromas; track aroma.id){
         <label class="label-aroma">
           <input type="checkbox"
                 [value]="aroma.id"
+                [checked]="tieneAroma(aroma.id)"
                 (change)="onAromaChange($event, aroma)">
           {{aroma.aroma}}
         </label>
@@ -143,15 +147,15 @@
   @if(variantes.length){
     <h2>Informacion de Aromas seleccionados</h2>
     @for(item of variantesInfo; track item.variante.idAroma){
-        <h4>{{item.aroma.aroma}}</h4>
+        <h4>{{item.aroma?.aroma}}</h4>
         <div class="two-inputs">
             <div class="labels-column">
-              <label for="precio">Precio:</label>
-              <input id="precio" type="number" [(ngModel)]="item.variante.precio" [ngModelOptions]="{standalone:true}">
+              <label [for]="'precio-' + item.variante.idAroma">Precio:</label>
+              <input [id]="'precio-' + item.variante.idAroma" type="number" min="1" [(ngModel)]="item.variante.precio" [ngModelOptions]="{standalone:true}">
             </div>
             <div class="labels-column">
-              <label for="stock">Stock:</label>
-              <input id="stock" type="number" [(ngModel)]="item.variante.stock" [ngModelOptions]="{standalone:true}">
+              <label [for]="'stock-' + item.variante.idAroma">Stock:</label>
+              <input [id]="'stock-' + item.variante.idAroma" type="number" min="0" step="1" [(ngModel)]="item.variante.stock" [ngModelOptions]="{standalone:true}">
             </div>
         </div>
     }

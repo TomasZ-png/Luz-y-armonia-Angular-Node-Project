@@ -33,25 +33,55 @@ export class FormProductsComponent implements OnInit, OnChanges{
   imagenesParaMostrar: {url:string; esNueva:boolean; id?:number, file?:File}[] = [];
   imagenesEliminadas: number[] = [];
   private backImageUrl = `${environment.img_url}`;
+  /** Aromas marcados en el formulario (cada uno será una variante con precio y stock). */
   variantes: Variante[] = [];
+  /** Variantes que ya existían en el producto (modo editar). */
+  private variantesOriginales: Variante[] = [];
+  /** Ids de variantes existentes que se desmarcaron: el backend las desactiva (no las borra). */
+  variantesEliminadas: number[] = [];
+  errorVariantes = '';
+
+  tieneAroma(idAroma: number){
+    return this.variantes.some(v => v.idAroma === idAroma);
+  }
 
   onAromaChange(event: any, aroma: Aroma){
+    const original = this.variantesOriginales.find(v => v.idAroma === aroma.id);
+
     if(event.target.checked){
-      this.variantes.push({
-        idAroma: aroma.id,
-        precio: 0,
-        stock: 0
-      });
+      if(original){
+        // Se vuelve a marcar un aroma que ya tenía: se recupera con su id, precio y stock.
+        this.variantesEliminadas = this.variantesEliminadas.filter(id => id !== original.id);
+        this.variantes.push({ ...original });
+      } else {
+        this.variantes.push({ idAroma: aroma.id, precio: 0, stock: 0 });
+      }
     } else {
       this.variantes = this.variantes.filter(v => v.idAroma !== aroma.id);
+      if(original?.id){
+        this.variantesEliminadas.push(original.id);
+      }
     }
+    this.errorVariantes = '';
   }
 
   get variantesInfo(){
     return this.variantes.map(v => ({
       variante: v,
-      aroma: this.aromas.find(a => a.id === v.idAroma)!
+      aroma: this.aromas.find(a => a.id === v.idAroma)
     }))
+  }
+
+  /** Lo llama el padre cuando el producto se creó bien. */
+  reiniciar(){
+    this.formProduct.reset({ premium: false });
+    this.mostrarTamanio = false;
+    this.variantes = [];
+    this.variantesOriginales = [];
+    this.variantesEliminadas = [];
+    this.imagenesSeleccionadas = [];
+    this.imagenesParaMostrar = [];
+    this.imagenesEliminadas = [];
   }
 
   formProduct = this.fb.group({
@@ -111,6 +141,16 @@ export class FormProductsComponent implements OnInit, OnChanges{
             idTipoProducto: this.producto.idTipoProducto
           })
 
+          // Aromas que ya tiene el producto (los desactivados aparecen desmarcados).
+          this.variantesOriginales = (this.producto.VarianteProducto ?? [])
+            .filter(v => v.estado !== 'INACTIVO')
+            .map(v => ({ id: v.id, idAroma: v.idAroma, precio: v.precio, stock: v.stock }));
+          this.variantes = this.variantesOriginales.map(v => ({ ...v }));
+          this.variantesEliminadas = [];
+          this.imagenesSeleccionadas = [];
+          this.imagenesEliminadas = [];
+          this.imagenesParaMostrar = [];
+
           if(this.producto.ImagenProducto){
             this.imagenesExistentes = this.producto.ImagenProducto;
 
@@ -148,20 +188,32 @@ export class FormProductsComponent implements OnInit, OnChanges{
 
   sendProduct(){
     if(this.formProduct.invalid){
+      this.formProduct.markAllAsTouched();
       return;
     }
+
+    if(this.variantes.length === 0){
+      this.errorVariantes = 'Seleccioná al menos un aroma.';
+      return;
+    }
+
+    const varianteInvalida = this.variantes.find(v =>
+      !(Number(v.precio) > 0) || !Number.isInteger(Number(v.stock)) || Number(v.stock) < 0
+    );
+
+    if(varianteInvalida){
+      const nombre = this.aromas.find(a => a.id === varianteInvalida.idAroma)?.aroma ?? '';
+      this.errorVariantes = `Revisá ${nombre}: el precio debe ser mayor a 0 y el stock un número entero (0 o más).`;
+      return;
+    }
+
+    this.errorVariantes = '';
 
     const formData = new FormData();
     const formValue = this.formProduct.value;
 
     Object.entries(formValue).forEach(([key, value]) => {
-      if(key === 'variantes'){
-        return;
-      }
-
       if(value !== null && value !== undefined){
-        console.log(key, value, typeof value);
-
         formData.append(key, String(value));
       }
     });
@@ -170,29 +222,24 @@ export class FormProductsComponent implements OnInit, OnChanges{
       formData.append('imagenes', img);
     })
 
-    if(this.modo === 'crear'){
-      this.formProduct.reset({
-        premium:false
-      })
-    }
-
-    this.mostrarTamanio = false;
-
     this.imagenesEliminadas.forEach(id => {
       formData.append('imagenesEliminadas[]', id.toString());
     })
 
-    if(this.variantes.length === 0){
-      alert('Selecciona al menos un aroma');
-      return;
-    }
-
     formData.append(
       'variantes',
-      JSON.stringify(this.variantes)
+      JSON.stringify(this.variantes.map(v => ({
+        id: v.id,
+        idAroma: v.idAroma,
+        precio: Number(v.precio),
+        stock: Number(v.stock)
+      })))
     );
 
-    this.submitForm.emit(formData as any);
+    formData.append('variantesEliminadas', JSON.stringify(this.variantesEliminadas));
+
+    // El formulario se limpia recién cuando el padre confirma que se guardó (reiniciar()).
+    this.submitForm.emit(formData);
   }
 
   activarTamanio(){

@@ -1,18 +1,23 @@
-import { favorito } from './../../node_modules/.prisma/client/index.d';
 import { prisma } from "../prisma";
+import { ESTADO } from "../services/estados";
 
 export class FavoritoRepository {
-    
+
     async misFavoritos(idUsuario: number){
         const favoritos = await prisma.favorito.findMany({
             where: {
-                idUsuario
+                idUsuario,
+                // Los productos desactivados no se muestran.
+                Producto: { estadoProducto: { not: ESTADO.INACTIVO } }
             },
             include: {
                 Producto: {
                     include: {
-                        ImagenProducto: true,
-                        aroma: true,
+                        ImagenProducto: { orderBy: { id: 'asc' } },
+                        VarianteProducto: {
+                            where: { estado: { not: ESTADO.INACTIVO } },
+                            include: { Aroma: true }
+                        },
                         Tipo_de_productos: true
                     }
                 }
@@ -30,13 +35,8 @@ export class FavoritoRepository {
     }
 
     async eliminarDeFavoritos(idUsuario: number, idProducto: number){
-        return await prisma.favorito.delete({
-            where: {
-                idUsuario_idProducto: {
-                    idUsuario,
-                    idProducto
-                }
-            }
+        return await prisma.favorito.deleteMany({
+            where: { idUsuario, idProducto }
         })
     }
 

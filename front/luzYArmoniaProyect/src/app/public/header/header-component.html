@@ -14,11 +14,7 @@
               <span class="material-symbols-outlined">shopping_cart</span>
               Mi carrito
               @if(cantidadProductoCarrito > 0){
-                <span class="contador-carrito">{{cantidadProductoCarrito}}</span>
-
-                @if(cantidadProductoCarrito > 9){
-                  <span class="contador-carrito">+9</span>
-                }
+                <span class="contador-carrito">{{cantidadProductoCarrito > 9 ? '+9' : cantidadProductoCarrito}}</span>
               }
             </a>
           </li>

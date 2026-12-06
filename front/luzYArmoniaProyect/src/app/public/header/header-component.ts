@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnChanges, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { LoginService } from '../../api/services/loginService/loginService.service';
-import { Usuario } from '../../modules/products/interface/usuario.interface';
 import { Router, RouterLink } from '@angular/router';
 import { CarritoService } from '../../api/services/carritoService/carritoService.service';
 
@@ -12,31 +11,33 @@ import { CarritoService } from '../../api/services/carritoService/carritoService
   templateUrl: './header-component.html',
   styleUrl: './header-component.css',
 })
-export class HeaderComponent implements OnInit, OnChanges{
+export class HeaderComponent implements OnInit{
 
   private loginService = inject(LoginService);
   private carritoService = inject(CarritoService);
-  usuario = null;
+  private router = inject(Router);
+  usuario: string | null = null;
   admin = false;
   cantidadProductoCarrito = 0;
 
-  private router = inject(Router);
-
   ngOnInit(): void {
-    this.usuario = this.getUserSession();
-    this.isAdmin();
-    this.calcularCantidadDeProductoDelCarrito();
-  }
+    const user = this.loginService.getUsuarioEnSession();
+    this.usuario = user?.nombre ?? null;
+    this.admin = user?.rol === 'ADMIN';
 
-  ngOnChanges(){
-    this.calcularCantidadDeProductoDelCarrito();
+    if(user){
+      // Si la cookie venció o se cerró la sesión en el servidor, limpia la sesión local.
+      this.loginService.verificarSesion();
+      if(!this.admin){
+        this.calcularCantidadDeProductoDelCarrito();
+      }
+    }
   }
 
   calcularCantidadDeProductoDelCarrito(){
     this.carritoService.obtenerCarritoPorUsuario().subscribe({
       next: (data) => {
-        this.cantidadProductoCarrito = data.Mi_Carrito_Producto.length || 0;
-        console.log('cantidad: ' + this.cantidadProductoCarrito);
+        this.cantidadProductoCarrito = data?.Mi_Carrito_Producto?.length || 0;
       }
     })
   }
@@ -45,34 +46,12 @@ export class HeaderComponent implements OnInit, OnChanges{
     this.router.navigate(['/home']);
   }
 
-  getUserSession(){
-    const user = this.loginService.getUsuarioEnSession();
-    console.log(user);
-    return user.nombre;
-  }
-
-  isAdmin(){
-    const user = localStorage.getItem('USER');
-
-    if(user){
-      const userData = JSON.parse(user);
-      if(userData.rol === 'ADMIN'){
-        this.admin = true;
-      }
-    }
-  }
-
   isLogged(){
     return this.loginService.isLoggedIn();
   }
 
-  redirectToAgregar(){
-    this.router.navigate(['producto/agregar'])
-  }
-
   logout(){
-    localStorage.removeItem('USER');
-    this.router.navigate(['/login']);
+    this.loginService.logout();
   }
 
 }

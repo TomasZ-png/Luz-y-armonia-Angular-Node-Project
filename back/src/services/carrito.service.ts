@@ -1,53 +1,46 @@
 import { MiCarritoRepository } from "../repository/miCarrito.repository";
-import { ProductoRepository } from '../repository/producto.repository';
 import { VarianteRepository } from '../repository/variante.repository';
+import { parsearCantidad, varianteActiva } from "./estados";
 
 export class CarritoService {
-    constructor(private carritoRepository: MiCarritoRepository, 
-                private productoRepository:ProductoRepository,
+    constructor(private carritoRepository: MiCarritoRepository,
                 private varianteRepository: VarianteRepository,
             ){}
 
-    async getCarritoByUserId(idUsuario:number){
-        let carrito = await this.carritoRepository.getCarritoByUserId(idUsuario);
+    private async obtenerOCrearCarrito(idUsuario: number){
+        const carrito = await this.carritoRepository.getCarritoByUserId(idUsuario);
+        if(carrito) return carrito;
 
-        if(!carrito){
-            await this.carritoRepository.createCarrito(idUsuario);
-            carrito = await this.carritoRepository.getCarritoByUserId(idUsuario);
-        }
-
-        return carrito;
+        await this.carritoRepository.createCarrito(idUsuario);
+        return (await this.carritoRepository.getCarritoByUserId(idUsuario))!;
     }
 
-    async agregarProductoAlCarrito(userId: number, varianteId:number, cantidad:number){
-        let carrito = await this.carritoRepository.getCarritoByUserId(userId);
+    async getCarritoByUserId(idUsuario:number){
+        return await this.obtenerOCrearCarrito(idUsuario);
+    }
 
-        if(!carrito){
-            await this.carritoRepository.createCarrito(userId);
-            carrito = await this.carritoRepository.getCarritoByUserId(userId);
-        }
+    async agregarProductoAlCarrito(userId: number, varianteId:number, cantidadPedida:any){
+        const cantidad = parsearCantidad(cantidadPedida);
+        const carrito = await this.obtenerOCrearCarrito(userId);
 
         const variante = await this.varianteRepository.getVarianteById(varianteId);
 
-        if(!variante) {
-            throw new Error('La variante no existe');
+        if(!variante || !varianteActiva(variante)) {
+            throw new Error('El producto no está disponible');
         }
 
-        if(variante.stock < cantidad){
-            throw new Error('La cantidad supera al stock');
+        const enCarrito = await this.carritoRepository.getItem(carrito.id, varianteId);
+        const total = (enCarrito?.cantidad ?? 0) + cantidad;
+
+        if(total > variante.stock){
+            throw new Error(`Solo hay ${variante.stock} unidad(es) disponibles de este aroma`);
         }
 
-        return await this.carritoRepository.agregarProductoAlCarrito(carrito!.id, varianteId, cantidad);
+        return await this.carritoRepository.agregarProductoAlCarrito(carrito.id, varianteId, cantidad);
     }
 
     async eliminarProductoDelCarrito(userId:number, varianteId:number){
-        let carrito = await this.carritoRepository.getCarritoByUserId(userId);
-
-        if(!carrito){
-            await this.carritoRepository.createCarrito(userId);
-            carrito = await this.carritoRepository.getCarritoByUserId(userId);
-        }
-
-        return await this.carritoRepository.eliminarProductoDelCarrito(carrito!.id, varianteId);
+        const carrito = await this.obtenerOCrearCarrito(userId);
+        return await this.carritoRepository.eliminarProductoDelCarrito(carrito.id, varianteId);
     }
 }

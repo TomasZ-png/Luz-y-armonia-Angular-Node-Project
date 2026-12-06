@@ -11,19 +11,27 @@
   <div class="containers">
     <div class="productos-container">
       @if (productosCarrito && productosCarrito.length > 0) {
-        @for (item of productosCarrito; track item.Variante.id) {
-          <div class="producto-row">
-            <div class="product-section" (click)="verProducto(item.Variante.Producto!.id)">
+        @for (item of productosCarrito; track item.idVariante) {
+          <div class="producto-row" [style.opacity]="disponible(item) ? 1 : 0.6">
+            <div class="product-section" (click)="verProducto(item)">
               <div class="imagen-wrapper">
-                <img [src]="getPrimerImagen(item)" alt="{{item.Variante.Producto!.nombre}}">
+                <img [src]="getPrimerImagen(item)" alt="{{item.VarianteProducto.Producto?.nombre}}">
               </div>
               <div class="data-container">
-                <h3 class="titles-main">{{item.Variante.Producto!.nombre}}</h3>
+                <h3 class="titles-main">{{item.VarianteProducto.Producto?.nombre}}</h3>
+                <p class="cantidad">Aroma: {{item.VarianteProducto.Aroma?.aroma}}</p>
                 <p class="cantidad">Cantidad: {{item.cantidad}}</p>
-                <p class="precio-unitario">${{item.Variante.precio}}</p>
+                <p class="precio-unitario">${{item.VarianteProducto.precio}}</p>
+                @if (!disponible(item)) {
+                  <p class="cantidad" style="color: #c0392b;">
+                    {{item.VarianteProducto.stock < item.cantidad && item.VarianteProducto.estado !== 'INACTIVO' && item.VarianteProducto.Producto?.estadoProducto !== 'INACTIVO'
+                      ? 'Stock insuficiente (quedan ' + item.VarianteProducto.stock + ')'
+                      : 'Ya no está disponible'}}
+                  </p>
+                }
               </div>
             </div>
-            <button class="eliminar-btn" (click)="eliminarProducto(item.Variante.idProducto!)" aria-label="Quitar del carrito">
+            <button class="eliminar-btn" (click)="eliminarProducto(item)" aria-label="Quitar del carrito">
               <span class="material-symbols-outlined">close</span>
             </button>
           </div>
@@ -43,7 +51,7 @@
         <p class="precio-total">${{precioTotal}}</p>
         <div class="resumen-divider"></div>
         <p class="resumen-item">Productos: {{productosCarrito.length || 0}}</p>
-        <button (click)="comprarCarrito()" class="buy-button">Comprar ahora</button>
+        <button (click)="comprarCarrito()" [disabled]="comprando" class="buy-button">Comprar ahora</button>
       </div>
     }
   </div>

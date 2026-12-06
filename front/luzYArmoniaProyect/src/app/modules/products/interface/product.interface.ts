@@ -1,7 +1,8 @@
-import { Tipo_de_productos } from './../../../../../../../back/node_modules/.prisma/client/index.d';
-import { Aroma } from "./aroma.interface"
 import { TipoProducto } from "./tipoProducto.interface"
 import { Variante } from './variante.interface';
+
+/** DISPONIBLE | AGOTADO | INACTIVO (desactivado por el admin) */
+export type EstadoProducto = 'DISPONIBLE' | 'AGOTADO' | 'INACTIVO' | string;
 
 export interface Producto {
   id?: number,
@@ -11,7 +12,7 @@ export interface Producto {
   ancho: number | null,
   mililitros: number | null,
   fechaCreacion: Date,
-  estadoProducto: string,
+  estadoProducto: EstadoProducto,
   duracion: string,
   miniDescripcion: string,
   material: string,
@@ -21,7 +22,8 @@ export interface Producto {
   puntuacionTotal: number,
   cantidadResenias: number,
 
-  variantes?: Variante[],
+  /** Una variante por aroma (cada una con su precio y stock). Así lo devuelve el backend. */
+  VarianteProducto?: Variante[],
 
   ImagenProducto?: ImagenProducto[]
 }

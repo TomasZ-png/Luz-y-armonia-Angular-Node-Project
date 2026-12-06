@@ -1,4 +1,3 @@
-import { Producto } from "./product.interface";
 import { Variante } from "./variante.interface";
 
 export interface ProductoCarrito {
@@ -6,5 +5,6 @@ export interface ProductoCarrito {
   idCarrito: number,
   idVariante: number,
   cantidad: number,
-  Variante: Variante
+  /** Variante (producto + aroma), con su Producto y Aroma incluidos. */
+  VarianteProducto: Variante
 }

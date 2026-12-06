@@ -1,57 +1,63 @@
 import axios from 'axios';
 import { CompraRepository } from '../repository/compra.repository';
-import { VarianteProducto } from '@prisma/client';
 
-const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN!;
 const MP_API_URL = 'https://api.mercadopago.com/checkout/preferences';
-
-console.log('🔑 MP TOKEN EN SERVICE:', MP_ACCESS_TOKEN?.substring(0, 20) + '...');
 
 export class MercadoPagoService {
 
   constructor(private compraRepository: CompraRepository){}
 
-  async crearPreferencia(compraId: number) {
+  async crearPreferencia(compraId: number, idUsuario: number) {
     const compra = await this.compraRepository.getCompraById(compraId);
 
-    if(!compra){
+    // Solo el dueño de la compra puede generar el pago.
+    if(!compra || compra.idUsuario !== idUsuario){
       throw new Error('La compra no existe');
     }
 
     if(!['CREADA', 'PENDIENTE_PAGO'].includes(compra.estado)){
-      throw new Error('El estado de la compra ya no es "Creada" para pagar.');
+      throw new Error('Esta compra ya no se puede pagar.');
     }
 
-    console.log('📥 COMPRA RECIBIDA:', JSON.stringify(compra, null, 2));
-    
     const items = await this.compraRepository.getItemsOfCompraByCompraId(compraId);
 
     if (!items || items.length === 0) {
       throw new Error('La compra debe tener al menos un item');
     }
 
-    const preference = {
+    // Si un precio cambió desde que se creó la compra, no se cobra un monto distinto al registrado.
+    const totalActual = items.reduce((acc, item) => acc + item.VarianteProducto.precio * item.cantidad, 0);
+    if(Math.abs(totalActual - compra.total) > 0.01){
+      throw new Error('Los precios cambiaron desde que se generó la compra. Volvé a comprar el producto.');
+    }
+
+    const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:4200').split(',')[0].trim();
+    const urlCompra = `${frontendUrl}/compra/procesar-comprar/${compra.id}`;
+
+    const preference: Record<string, any> = {
       items: items.map(item => ({
         id: item.VarianteProducto.id.toString(),
-        title: item.VarianteProducto.Producto.nombre,
+        title: `${item.VarianteProducto.Producto.nombre} - ${item.VarianteProducto.Aroma.aroma}`,
         quantity: item.cantidad,
         unit_price: item.VarianteProducto.precio,
         currency_id: 'ARS',
       })),
       external_reference: compra.id.toString(),
       back_urls: {
-        success: 'http://localhost:4200/pago-exitoso',
-        failure: 'http://localhost:4200/pago-fallido',
-        pending: 'http://localhost:4200/pago-pendiente',
+        success: urlCompra,
+        failure: urlCompra,
+        pending: urlCompra,
       },
-
-      // notification_url: process.env.MP_WEBHOOK_URL || 'http://localhost:3000/webhook/mercadopago',
-      notification_url: "https://unbewitching-fungistatic-earl.ngrok-free.dev/api/webhook/mercadopago"
     };
+
+    // Antes estaba fija a un túnel de ngrok. Configurala en back/.env (MP_WEBHOOK_URL).
+    if(process.env.MP_WEBHOOK_URL){
+      preference.notification_url = process.env.MP_WEBHOOK_URL;
+    }
 
     const response = await axios.post(MP_API_URL, preference, {
       headers: {
-        Authorization: `Bearer ${MP_ACCESS_TOKEN}`
+        Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`
       }
     });
 

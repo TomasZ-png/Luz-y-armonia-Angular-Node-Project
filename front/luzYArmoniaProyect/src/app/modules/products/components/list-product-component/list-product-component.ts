@@ -1,30 +1,23 @@
-import { Component, inject, Input, OnInit, signal } from '@angular/core';
-import { ProductService } from '../../../../api/services/productService/productService.service';
+import { Component, inject, Input, OnInit } from '@angular/core';
 import { Producto } from '../../interface/product.interface';
+import { Variante } from '../../interface/variante.interface';
 import { CommonModule } from '@angular/common';
-import { ButtonModule, Button } from 'primeng/button';
+import { Button } from 'primeng/button';
 import { Router } from '@angular/router';
 import { environment } from '../../../../../environments/environment';
-import { ConfirmDialogModule, ConfirmDialog } from 'primeng/confirmdialog';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { Toast, ToastModule } from "primeng/toast";
-import { CarritoService } from '../../../../api/services/carritoService/carritoService.service';
 import { CarouselModule } from 'primeng/carousel';
-import { TagModule } from 'primeng/tag';
 
 @Component({
   selector: 'app-list-product-component',
-  imports: [CommonModule, Button, ToastModule, ConfirmDialog, CarouselModule, TagModule, ButtonModule],
+  imports: [CommonModule, Button, CarouselModule],
   templateUrl: './list-product-component.html',
   styleUrl: './list-product-component.css',
-  providers: [ConfirmationService, MessageService],
   standalone: true
 })
 
 export class ListProductComponent implements OnInit{
     router = inject(Router);
     backImageUrl = environment.img_url
-    exito: boolean = false;
 
     responsiveOptions: any[] | undefined;
 
@@ -32,6 +25,8 @@ export class ListProductComponent implements OnInit{
     @Input() productos: Producto[] = [];
     @Input() tipo: 'carousel' | 'grid' = 'grid';
     @Input() admin: boolean = false;
+    /** Texto buscado: si coincide con un aroma, el producto se abre con ese aroma ya elegido. */
+    @Input() busqueda: string = '';
 
   ngOnInit(){
     this.responsiveOptions = [
@@ -49,8 +44,20 @@ export class ListProductComponent implements OnInit{
         ];
   }
 
-  verProducto(id:number | undefined){
-    this.router.navigate([`/producto/${id}`]);
+  private variantesActivas(producto: Producto): Variante[] {
+    return (producto.VarianteProducto ?? []).filter(v => v.estado !== 'INACTIVO');
+  }
+
+  verProducto(producto: Producto){
+    const termino = this.busqueda.trim().toLowerCase();
+    const coincidencia = termino
+      ? this.variantesActivas(producto).find(v => v.Aroma?.aroma.toLowerCase().includes(termino))
+      : undefined;
+
+    this.router.navigate(
+      [`/producto/${producto.id}`],
+      coincidencia ? { queryParams: { aroma: coincidencia.idAroma } } : {}
+    );
   }
 
   redirectToUpdate(id:number | null | undefined){
@@ -63,7 +70,20 @@ export class ListProductComponent implements OnInit{
     'assets/no-image.png';
   }
 
+  /** Precio más bajo entre los aromas (cada aroma puede tener su propio precio). */
+  precioDesde(producto: Producto): number | null {
+    const precios = this.variantesActivas(producto).map(v => v.precio);
+    return precios.length ? Math.min(...precios) : null;
+  }
+
+  tienePreciosDistintos(producto: Producto): boolean {
+    return new Set(this.variantesActivas(producto).map(v => v.precio)).size > 1;
+  }
+
+  aromas(producto: Producto): string {
+    const nombres = this.variantesActivas(producto).map(v => v.Aroma?.aroma).filter(Boolean);
+    if(nombres.length <= 2) return nombres.join(' · ');
+    return `${nombres.length} aromas`;
+  }
 
 }
-
-

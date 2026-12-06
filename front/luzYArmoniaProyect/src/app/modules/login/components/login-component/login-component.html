@@ -25,8 +25,8 @@
           @if(formLogin.get('password')?.errors?.['required']){
               <span class="error">*La contraseña es obligatoria</span>
           }
-          @if(formLogin.get('password')?.errors?.['minLength']){
-              <span class="error">*La contraseña debe tener mínimo 8 caracteres, una mayuscula y un número</span>
+          @if(formLogin.get('password')?.errors?.['minlength']){
+              <span class="error">*La contraseña debe tener mínimo 8 caracteres</span>
           }
         }
       </label>

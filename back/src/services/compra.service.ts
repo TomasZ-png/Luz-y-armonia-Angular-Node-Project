@@ -1,186 +1,194 @@
-    import { Producto_Compra } from "@prisma/client";
-    import { CompraRepository } from "../repository/compra.repository";
-    import { MiCarritoRepository } from "../repository/miCarrito.repository";
-    import { ProductoRepository } from "../repository/producto.repository";
-import { VarianteRepository } from "../repository/variante.repository";
+import { CompraRepository } from "../repository/compra.repository";
+import { MiCarritoRepository } from "../repository/miCarrito.repository";
 import { prisma } from "../prisma";
-import { error } from "console";
+import { estadoProducto, estadoVariante, parsearCantidad, varianteActiva } from "./estados";
 
-    export class CompraService {
+/** Estados desde los que un pago aprobado todavía se acepta (p. ej. pago en efectivo acreditado tarde). */
+const ESTADOS_PAGABLES = ['CREADA', 'PENDIENTE_PAGO', 'CANCELADA', 'EXPIRADA'];
 
-        constructor(
-            private compraRepository: CompraRepository,
-            private productoRepository: ProductoRepository,
-            private carritoRepository: MiCarritoRepository,
-            private varianteRepository: VarianteRepository
-        ){}
+class SinStockError extends Error {}
 
-        async getCompraById(idCompra: number){
+export class CompraService {
 
-            if(isNaN(idCompra)){
-                throw new Error('El id de la compra no es un numero valido');
+    constructor(
+        private compraRepository: CompraRepository,
+        private carritoRepository: MiCarritoRepository,
+    ){}
+
+    async getCompraById(idCompra: number){
+        await this.compraRepository.expirarComprasViejas();
+        return await this.compraRepository.getCompraById(idCompra);
+    }
+
+    async comprarUnidad (idUsuario: number, idVariante: number, cantidadPedida: any){
+        const cantidad = parsearCantidad(cantidadPedida);
+
+        return await prisma.$transaction(async (tx) => {
+            const variante = await tx.varianteProducto.findUnique({
+                where: { id: idVariante },
+                include: { Producto: true }
+            });
+
+            if(!variante || !varianteActiva(variante)){
+                throw new Error('El producto no está disponible');
             }
 
-            const compra = await this.compraRepository.getCompraById(idCompra);
-
-            if(!compra){
-                throw new Error('La compra no existe.');
-            }
-
-            return compra;
-        }
-
-        async comprarUnidad (idUsuario: number, idVariante: number, cantidad: number){
-            const variante = await this.varianteRepository.getVarianteById(idVariante);
-            
-            if(variante!.stock < cantidad){
+            if(variante.stock < cantidad){
                 throw new Error('La cantidad supera el stock del producto');
             }
 
-            const compra = await this.compraRepository.createCompra(idUsuario);
-            
-            await this.compraRepository.crearProductoCompra(
-                idVariante, cantidad, compra.id
-            );
-
-            const total = variante!.precio * cantidad;
-            await this.compraRepository.actualizarTotal(compra.id, total);
-
-            return compra;
-        }
-
-        async comprarCarrito(idUsuario:number){
-            const carritoUser = await this.carritoRepository.getCarritoByUserId(idUsuario);
-
-            if((carritoUser!.Mi_Carrito_Producto).length === 0){
-                throw new Error('El carrito esta vacio');
-            }
-
-            const compra = await this.compraRepository.createCompra(idUsuario);
-
-            let total = 0;
-
-            for(const item of carritoUser!.Mi_Carrito_Producto){
-                await this.compraRepository.crearProductoCompra(
-                    item.VarianteProducto.id,
-                    item.cantidad,
-                    compra.id
-                );
-
-                total += item.VarianteProducto.precio * item.cantidad;
-            }
-
-            await this.compraRepository.actualizarTotal(compra.id, total);
-            await this.carritoRepository.vaciarCarrito(carritoUser!.id);
-
-            return compra;
-        }
-
-        async getCompras(idUsuario:number){
-            const compras = await this.compraRepository.getAllByUser(idUsuario);
-
-            for(const compra of compras){
-                await this.expirarCompra(compra.id);
-            }
-
-            return compras;
-        }
-
-        async expirarCompra(idCompra:number){
-            const compra = await this.compraRepository.getCompraById(idCompra);
-
-            if(!compra){
-                throw new Error('La compra no existe');
-            }
-
-            if(['PENDIENTE_PAGO', 'CREADA'].includes(compra.estado)){
-                const now = Date.now();
-                const compraDate = new Date(compra.fecha).getTime();
-                
-                const horas24 = 1000 * 60 * 60 * 24;
-
-                if(now - compraDate > horas24){
-                    await this.compraRepository.actualizarEstadoCompra(idCompra, 'EXPIRADA');
-                }
-            }
-        }
-
-        async marcarCompraComoPagada(compraId:number){
-            const compra = await this.compraRepository.getCompraById(compraId);
-
-            if(!compra){
-                console.log('La compra no existe');
-                throw new Error('La compra no existe');
-            }
-
-            if(!['PENDIENTE_PAGO'].includes(compra.estado)){
-                console.log('El estado de la compra no es pendiente de pago, no se puede marcar como pagada');
-                return;
-            }
-                        
-            await prisma.$transaction(async (tx) => {
-                const productos = await tx.producto_Compra.findMany({
-                    where: {idCompra: compraId},
-                    include: {VarianteProducto: true}
-                });
-
-                if(productos.length === 0){
-                    throw new Error('La compra no posee productos.')
-                }
-
-                for(const item of productos){
-                    if(item.VarianteProducto.stock < item.cantidad){
-                        throw new Error('Stock insuficiente.');
+            return await tx.compra.create({
+                data: {
+                    idUsuario,
+                    total: variante.precio * cantidad,
+                    Producto_Compra: {
+                        create: { idVariante, cantidad }
                     }
                 }
+            });
+        });
+    }
 
-                for(const item of productos){
-                    await tx.varianteProducto.update({
-                        where: { id: item.VarianteProducto.id },
-                        data: { 
-                            stock: {
-                                decrement: item.cantidad
-                            },
-                        }
-                    });
+    /** Todo o nada: si algún item no está disponible no se crea la compra ni se vacía el carrito. */
+    async comprarCarrito(idUsuario:number){
+        const carritoUser = await this.carritoRepository.getCarritoByUserId(idUsuario);
 
-                    const varianteActualizada = await tx.varianteProducto.findUnique({
-                        where: {id: item.VarianteProducto.id}
-                    });
+        if(!carritoUser || carritoUser.Mi_Carrito_Producto.length === 0){
+            throw new Error('El carrito esta vacio');
+        }
 
-                    await tx.varianteProducto.update({
-                        where: {id: item.VarianteProducto.id},
-                        data: {
-                            estado: varianteActualizada?.stock === 0 ? 'AGOTADO' : 'DISPONIBLE'
-                        }
-                    });
+        return await prisma.$transaction(async (tx) => {
+            let total = 0;
 
-                    const variantes = await tx.varianteProducto.findMany({
-                        where: {idProducto: item.VarianteProducto.idProducto}
-                    });
+            for(const item of carritoUser.Mi_Carrito_Producto){
+                const variante = item.VarianteProducto;
+                const nombre = `${variante.Producto.nombre} (${variante.Aroma.aroma})`;
 
-                    const tieneStock = variantes.some(v=>v.stock>0);
-
-                    await tx.producto.update({
-                        where:{id: item.VarianteProducto.idProducto},
-                        data:{estadoProducto: tieneStock ? 'DISPONIBLE' : 'AGOTADO'}
-                    });
+                if(!varianteActiva(variante)){
+                    throw new Error(`"${nombre}" ya no está disponible. Quitalo del carrito para continuar.`);
                 }
 
-                await tx.compra.update({
-                    where:{id:compraId},
-                    data: {estado: 'PAGADA'}
-                });
-            })
-        }
+                if(variante.stock < item.cantidad){
+                    throw new Error(`No hay stock suficiente de "${nombre}". Disponible: ${variante.stock}.`);
+                }
 
-        async marcarCompraComoCancelada(compraId:number){
-            const compra = await this.compraRepository.getCompraById(compraId);
-
-            if(!compra){
-                throw new Error('La compra no existe');
+                total += variante.precio * item.cantidad;
             }
 
-            await this.compraRepository.actualizarEstadoCompra(compraId, 'CANCELADA');
+            const compra = await tx.compra.create({
+                data: {
+                    idUsuario,
+                    total,
+                    Producto_Compra: {
+                        create: carritoUser.Mi_Carrito_Producto.map(item => ({
+                            idVariante: item.idVariante,
+                            cantidad: item.cantidad
+                        }))
+                    }
+                }
+            });
+
+            await tx.mi_Carrito_Producto.deleteMany({ where: { idCarrito: carritoUser.id } });
+
+            return compra;
+        });
+    }
+
+    async getCompras(idUsuario:number){
+        // Primero se expiran las viejas, así la lista ya devuelve el estado correcto.
+        await this.compraRepository.expirarComprasViejas(idUsuario);
+        return await this.compraRepository.getAllByUser(idUsuario);
+    }
+
+    /**
+     * Marca la compra como pagada y descuenta stock UNA sola vez, aunque Mercado Pago
+     * mande la notificación repetida o en paralelo (el cambio de estado es condicional y atómico).
+     */
+    async marcarCompraComoPagada(compraId:number, paymentId: string, montoPagado: number){
+        try {
+            await this.aplicarPago(compraId, paymentId, montoPagado);
+        } catch (error) {
+            if(!(error instanceof SinStockError)) throw error;
+            // Se cobró pero no alcanza el stock: queda para que el admin lo resuelva a mano.
+            await prisma.compra.updateMany({
+                where: { id: compraId, estado: { in: ESTADOS_PAGABLES } },
+                data: { estado: 'PAGADA_SIN_STOCK', paymentId }
+            });
         }
     }
+
+    private async aplicarPago(compraId:number, paymentId: string, montoPagado: number){
+        await prisma.$transaction(async (tx) => {
+            const compra = await tx.compra.findUnique({ where: { id: compraId } });
+
+            if(!compra){
+                throw new Error(`La compra ${compraId} no existe`);
+            }
+
+            if(!ESTADOS_PAGABLES.includes(compra.estado)){
+                return; // Ya procesada (PAGADA u otra): nada que hacer.
+            }
+
+            if(Math.abs(montoPagado - compra.total) > 0.01){
+                console.error(`Compra ${compraId}: monto pagado ${montoPagado} distinto del total ${compra.total}`);
+                await tx.compra.update({ where: { id: compraId }, data: { estado: 'REVISAR_PAGO', paymentId } });
+                return;
+            }
+
+            const tomada = await tx.compra.updateMany({
+                where: { id: compraId, estado: { in: ESTADOS_PAGABLES } },
+                data: { estado: 'PAGADA', paymentId }
+            });
+
+            if(tomada.count !== 1){
+                return; // Otra notificación ganó la carrera.
+            }
+
+            const items = await tx.producto_Compra.findMany({
+                where: {idCompra: compraId},
+                include: {VarianteProducto: true}
+            });
+
+            const productosAfectados = new Set<number>();
+
+            for(const item of items){
+                // Descuento condicional: si otra compra se llevó el stock, no queda negativo.
+                const descontado = await tx.varianteProducto.updateMany({
+                    where: { id: item.idVariante, stock: { gte: item.cantidad } },
+                    data: { stock: { decrement: item.cantidad } }
+                });
+
+                if(descontado.count !== 1){
+                    throw new SinStockError(); // revierte toda la transacción
+                }
+
+                const actualizada = await tx.varianteProducto.findUniqueOrThrow({ where: { id: item.idVariante } });
+
+                await tx.varianteProducto.update({
+                    where: { id: item.idVariante },
+                    data: { estado: estadoVariante(actualizada.stock, actualizada.estado) }
+                });
+
+                productosAfectados.add(actualizada.idProducto);
+            }
+
+            for(const idProducto of productosAfectados){
+                const producto = await tx.producto.findUniqueOrThrow({ where: { id: idProducto } });
+                const variantes = await tx.varianteProducto.findMany({ where: { idProducto } });
+
+                await tx.producto.update({
+                    where: { id: idProducto },
+                    data: { estadoProducto: estadoProducto(variantes, producto.estadoProducto) }
+                });
+            }
+        });
+    }
+
+    /** Pago cancelado / devuelto por MP: solo afecta compras que todavía no se pagaron. */
+    async marcarCompraComoCancelada(compraId:number){
+        await prisma.compra.updateMany({
+            where: { id: compraId, estado: { in: ['CREADA', 'PENDIENTE_PAGO'] } },
+            data: { estado: 'CANCELADA' }
+        });
+    }
+}

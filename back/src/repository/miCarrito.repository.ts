@@ -2,8 +2,10 @@ import { prisma } from "../prisma";
 export class MiCarritoRepository{
 
     async createCarrito(idUsuario:number){
-        return await prisma.mi_Carrito.create({
-            data:{idUsuario}
+        return await prisma.mi_Carrito.upsert({
+            where: { idUsuario },
+            update: {},
+            create: { idUsuario }
         })
     }
 
@@ -12,21 +14,27 @@ export class MiCarritoRepository{
             where: {idUsuario},
             include: {
                 Mi_Carrito_Producto:{
+                    orderBy: { id: 'asc' },
                     include: {
                         VarianteProducto: {
                             include: {
                                 Aroma: true,
                                 Producto: {
                                     include: {
-                                        ImagenProducto: true
+                                        ImagenProducto: { orderBy: { id: 'asc' } }
                                     }
                                 }
                             }
                         },
-                        
                     }
                 }
             }
+        });
+    }
+
+    async getItem(idCarrito:number, idVariante:number){
+        return await prisma.mi_Carrito_Producto.findUnique({
+            where: { idCarrito_idVariante: { idCarrito, idVariante } }
         });
     }
 
@@ -52,19 +60,14 @@ export class MiCarritoRepository{
     }
 
     async eliminarProductoDelCarrito(idCarrito:number, idVariante:number){
-        return await prisma.mi_Carrito_Producto.delete({
-            where: {
-                idCarrito_idVariante: {
-                    idCarrito,
-                    idVariante
-                }
-            }
+        return await prisma.mi_Carrito_Producto.deleteMany({
+            where: { idCarrito, idVariante }
         })
     }
 
     async vaciarCarrito(idCarrito: number){
         return await prisma.mi_Carrito_Producto.deleteMany({
             where:{idCarrito}
-            })   
+        })
     }
 }

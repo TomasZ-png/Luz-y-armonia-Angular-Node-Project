@@ -256,7 +256,77 @@
 
 .admin-section{
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+.aviso-inactivo{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 20px;
+  padding: 10px 15px;
+  border-radius: 8px;
+  background-color: #f3f3f3;
+  border: 1px solid #cfcfcf;
+  color: #555;
+}
+
+/* ---- Selector de aroma ---- */
+.aromas{
+  margin: 15px 0;
+}
+
+.aromas-label{
+  margin: 0 0 8px 0;
+}
+
+.aromas-opciones{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aroma-chip{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: 1.5px solid pink;
+  background-color: white;
+  color: rgb(100, 68, 25);
+  font-size: 15px;
+  cursor: pointer;
+  transition: 0.15s ease-in-out;
+}
+
+.aroma-chip:hover{
+  border-color: palevioletred;
+}
+
+.aroma-chip.seleccionado{
+  background-color: palevioletred;
+  border-color: palevioletred;
+  color: white;
+}
+
+.aroma-chip.agotado:not(.seleccionado){
+  color: rgb(150, 150, 150);
+  border-style: dashed;
+}
+
+.aroma-chip.inactivo{
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.aroma-chip small{
+  font-size: 12px;
+}
+
+.aroma-chip .aroma-precio{
+  opacity: 0.85;
 }
 
 

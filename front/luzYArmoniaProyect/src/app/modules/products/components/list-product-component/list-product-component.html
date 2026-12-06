@@ -1,9 +1,44 @@
-<p-toast></p-toast>
-<p-confirmDialog></p-confirmDialog>
+<!-- Tarjeta de producto (la usan el carrusel y la grilla) -->
+<ng-template #tarjeta let-producto>
+  <div (click)="verProducto(producto)" class="product-card" [class.inactivo]="producto.estadoProducto === 'INACTIVO'">
+    <div class="card-top">
+      @if(producto.premium){
+        <span class="premium-badge">
+          <span class="material-symbols-outlined">crown</span>
+          Premium
+        </span>
+      }
+      @if(admin && producto.estadoProducto === 'INACTIVO'){
+        <span class="estado-badge">Desactivado</span>
+      } @else if(producto.estadoProducto === 'AGOTADO'){
+        <span class="estado-badge">Sin stock</span>
+      }
+      @if(admin){
+        <div class="admin-buttons">
+          <p-button (onClick)="redirectToUpdate(producto.id); $event.stopPropagation()" icon="pi pi-pencil" severity="warn"/>
+        </div>
+      }
+      <div class="img-container">
+        <img [src]="getPrimerImagen(producto)" alt="{{producto.nombre}}">
+      </div>
+    </div>
+    <div class="product-info">
+      @if(aromas(producto)){
+        <span class="flag">{{aromas(producto)}}</span>
+      }
+      <h3 class="titles-main">{{producto.nombre}}</h3>
+      <p class="description">{{producto.miniDescripcion}}</p>
+      <div class="linea-separadora"></div>
+      @if(precioDesde(producto) !== null){
+        <p class="product-price">
+          {{tienePreciosDistintos(producto) ? 'Desde ' : ''}}${{precioDesde(producto)}}
+        </p>
+      }
+    </div>
+  </div>
+</ng-template>
+
 <div>
-
-
-
  <!-- CARRUSEL -->
 @if (tipo === 'carousel') {
   <div class="carrousel-recent-products">
@@ -56,31 +91,7 @@
         }"
       >
         <ng-template let-producto #item>
-          <div (click)="verProducto(producto.id)" class="product-card">
-            <div class="card-top">
-              @if(producto.premium){
-                <span class="premium-badge">
-                  <span class="material-symbols-outlined">crown</span>
-                  Premium
-                </span>
-              }
-              @if(admin){
-                <div class="admin-buttons">
-                  <p-button (onClick)="redirectToUpdate(producto.id); $event.stopPropagation()" icon="pi pi-pencil" severity="warn"/>
-                </div>
-              }
-              <div class="img-container">
-                <img [src]="getPrimerImagen(producto)" alt="{{producto.nombre}}">
-              </div>
-            </div>
-            <div class="product-info">
-              <span class="flag">{{producto.aroma?.aroma}}</span>
-              <h3 class="titles-main">{{producto.nombre}}</h3>
-              <p class="description">{{producto.miniDescripcion}}</p>
-              <div class="linea-separadora"></div>
-              <p class="product-price">${{producto.precio}}</p>
-            </div>
-          </div>
+          <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: producto }"></ng-container>
         </ng-template>
       </p-carousel>
     </div>
@@ -89,167 +100,13 @@
 
 <!-- GRID -->
 @if (tipo === 'grid') {
-  <h3 class="titulo-section">{{titulo}}</h3>
+  @if (titulo) {
+    <h3 class="titulo-section">{{titulo}}</h3>
+  }
   <div class="products-container grid">
     @for(producto of productos; track producto.id){
-      <div (click)="verProducto(producto.id)" class="product-card">
-        <div class="card-top">
-          @if(producto.premium){
-            <span class="premium-badge">
-              <span class="material-symbols-outlined">crown</span>
-              Premium
-            </span>
-          }
-          @if(admin){
-            <div class="admin-buttons">
-              <p-button (onClick)="redirectToUpdate(producto.id); $event.stopPropagation()" icon="pi pi-pencil" severity="warn"/>
-            </div>
-          }
-          <div class="img-container">
-            <img [src]="getPrimerImagen(producto)" alt="{{producto.nombre}}">
-          </div>
-        </div>
-        <div class="product-info">
-          <!-- <span class="flag">{{producto.aroma?.aroma}}</span> -->
-          <h3 class="titles-main">{{producto.nombre}}</h3>
-          <p class="description">{{producto.miniDescripcion}}</p>
-          <div class="linea-separadora"></div>
-        </div>
-      </div>
+      <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: producto }"></ng-container>
     }
   </div>
 }
-<!--
-  <div class="carrousel-recent-products">
-    <h3 class="titulo-section">Productos recientes</h3>
-    <div class="card">
-      <p-carousel [value]="productosRecientes" [numVisible]="4" [numScroll]="1" [circular]="true" [responsiveOptions]="responsiveOptions" autoplayInterval="5000">
-        <ng-template let-producto #item>
-          <div (click)="verProducto(producto.id)" class="product">
-            @if(admin){
-                <div class="admin-buttons">
-                <p-button (onClick)="redirectToUpdate(producto.id); $event.stopPropagation()"  icon="pi pi-pencil" severity="warn"/>
-                <p-button (onClick)="activarMensajeAlertaDelete(producto); $event.stopPropagation()" icon="pi pi-trash" severity="danger" />
-              </div>
-              }
-            <div class="img-container">
-              <img [src]="getPrimerImagen(producto)" alt="">
-            </div>
-            <div class="products-flags">
-              @if(producto.premium){
-                <span class="premium">
-                  <span class="material-symbols-outlined">
-                    crown</span>
-                  </span>
-                }
-                <span class="flag product-aroma">{{producto.aroma?.aroma}}</span>
-              </div>
-              <div class="header-product-container">
-                <p class="titles-main">{{producto.nombre}}</p>
-                <p class="product-price">${{producto.precio}}</p>
-              </div>
-            </div>
-        </ng-template>
-      </p-carousel>
-    </div>
-  </div>
-
-  <div class="carrousel-recent-products">
-    <h3 class="titulo-section">Nuestras Velas</h3>
-    <div class="card">
-      <p-carousel [value]="velas" [numVisible]="4" [numScroll]="1" [circular]="true" [responsiveOptions]="responsiveOptions" autoplayInterval="5000">
-        <ng-template let-producto #item>
-          <div (click)="verProducto(producto.id)" class="product">
-            @if(admin){
-                <div class="admin-buttons">
-                <p-button (onClick)="redirectToUpdate(producto.id); $event.stopPropagation()"  icon="pi pi-pencil" severity="warn"/>
-                <p-button (onClick)="activarMensajeAlertaDelete(producto); $event.stopPropagation()" icon="pi pi-trash" severity="danger" />
-              </div>
-              }
-            <div class="img-container">
-              <img [src]="getPrimerImagen(producto)" alt="">
-            </div>
-            <div class="products-flags">
-              @if(producto.premium){
-                <span class="premium">
-                  <span class="material-symbols-outlined">
-                    crown</span>
-                  </span>
-                }
-                <span class="flag product-aroma">{{producto.aroma?.aroma}}</span>
-              </div>
-              <div class="header-product-container">
-                <p class="titles-main">{{producto.nombre}}</p>
-                <p class="product-price">${{producto.precio}}</p>
-              </div>
-            </div>
-        </ng-template>
-      </p-carousel>
-    </div>
-  </div>
-
-  <div class="carrousel-recent-products">
-    <h3 class="titulo-section">Nuestros Difusores</h3>
-    <div class="card">
-      <p-carousel [value]="difusores" [numVisible]="4" [numScroll]="1" [circular]="true" [responsiveOptions]="responsiveOptions" autoplayInterval="5000">
-        <ng-template let-producto #item>
-          <div (click)="verProducto(producto.id)" class="product">
-            @if(admin){
-                <div class="admin-buttons">
-                <p-button (onClick)="redirectToUpdate(producto.id); $event.stopPropagation()"  icon="pi pi-pencil" severity="warn"/>
-                <p-button (onClick)="activarMensajeAlertaDelete(producto); $event.stopPropagation()" icon="pi pi-trash" severity="danger" />
-              </div>
-              }
-            <div class="img-container">
-              <img [src]="getPrimerImagen(producto)" alt="">
-            </div>
-            <div class="products-flags">
-              @if(producto.premium){
-                <span class="premium">
-                  <span class="material-symbols-outlined">
-                    crown</span>
-                  </span>
-                }
-                <span class="flag product-aroma">{{producto.aroma?.aroma}}</span>
-              </div>
-              <div class="header-product-container">
-                <p class="titles-main">{{producto.nombre}}</p>
-                <p class="product-price">${{producto.precio}}</p>
-              </div>
-            </div>
-        </ng-template>
-      </p-carousel>
-    </div>
-  </div>
-
-  <h3 class="titulo-section">Descubrí mas productos</h3>
-  <div class="products-container">
-    @for(producto of productos; track producto.id){
-      <div (click)="verProducto(producto.id)" class="product">
-        @if(admin){
-            <div class="admin-buttons">
-            <p-button (onClick)="redirectToUpdate(producto.id); $event.stopPropagation()"  icon="pi pi-pencil" severity="warn"/>
-            <p-button (onClick)="activarMensajeAlertaDelete(producto); $event.stopPropagation()" icon="pi pi-trash" severity="danger" />
-          </div>
-          }
-        <div class="img-container">
-          <img [src]="getPrimerImagen(producto)" alt="">
-        </div>
-        <div class="products-flags">
-          @if(producto.premium){
-            <span class="premium">
-              <span class="material-symbols-outlined">
-                crown</span>
-              </span>
-            }
-            <span class="flag product-aroma">{{producto.aroma?.aroma}}</span>
-          </div>
-          <div class="header-product-container">
-            <p class="titles-main">{{producto.nombre}}</p>
-            <p class="product-price">${{producto.precio}}</p>
-          </div>
-        </div>
-      }
-    </div> -->
-
-  </div>
+</div>

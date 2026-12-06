@@ -1,4 +1,4 @@
-import { Component, inject, numberAttribute, OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ImagenProducto, Producto } from '../../interface/product.interface';
 import { ProductService } from '../../../../api/services/productService/productService.service';
@@ -11,14 +11,19 @@ import { ConfirmDialog } from "primeng/confirmdialog";
 import { CarritoService } from '../../../../api/services/carritoService/carritoService.service';
 import { FavoritoService } from '../../../../api/services/favoritoService/favoritoService.service';
 import { CompraService } from '../../../../api/services/compraService/compra.service';
-import { CompraProducto, Compra } from '../../interface/compra.interface';
+import { Compra } from '../../interface/compra.interface';
 import { FormsModule } from '@angular/forms';
 import { ImageModule } from 'primeng/image';
 import { RatingModule } from 'primeng/rating';
 import { ReseniaService } from '../../../../api/services/reseniaService/resenia.service';
 import { Resenia } from '../../interface/resenia.interface';
-import { Aroma } from '../../interface/aroma.interface';
 import { Variante } from '../../interface/variante.interface';
+import { ProductoCarrito } from '../../interface/productoCarrito.interface';
+
+/** Lee el mensaje de error que manda el backend ({ message } o { error }). */
+function mensajeError(err: any, porDefecto: string): string {
+  return err?.error?.message || err?.error?.error || porDefecto;
+}
 
 @Component({
   selector: 'app-view-product-component',
@@ -27,180 +32,240 @@ import { Variante } from '../../interface/variante.interface';
   styleUrl: './view-product-component.css',
   standalone: true,
   providers: [ConfirmationService, MessageService],
-
 })
 
 export class ViewProductComponent implements OnInit{
 
-private router = inject(ActivatedRoute);
-private routes = inject(Router);
-private productoService = inject(ProductService);
-productoSeleccionado!: Producto;
-imagenesProducto: ImagenProducto[] | undefined = [];
-img_url = environment.img_url;
-imagenSeleccionada: ImagenProducto | null = null;
-private loginService = inject(LoginService);
-exito:boolean = false;
-exitoFavorito:boolean = false;
-private messageService = inject(MessageService);
-private carritoService = inject(CarritoService);
-private favoritoService = inject(FavoritoService);
-private compraService = inject(CompraService);
-private reseniaService = inject(ReseniaService);
-idCompra: number = 0;
-favorito: boolean = false;
-compraExito: boolean = false;
-cantidadSeleccionada: number = 1;
-sinStock: boolean = false;
-colorState: string = '';
-messageState: string = '';
-iconState: string = '';
-comentario: string = '';
-calificacion: number = 0;
-comentarios: Resenia[] = [];
-yaPuntuado: boolean = false;
-puntuacionPromedio: number = 0;
-variantesDelProducto: Variante[] = [];
-varianteSeleccionada?: Variante;
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private productoService = inject(ProductService);
+  private loginService = inject(LoginService);
+  private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
+  private carritoService = inject(CarritoService);
+  private favoritoService = inject(FavoritoService);
+  private compraService = inject(CompraService);
+  private reseniaService = inject(ReseniaService);
 
-ngOnInit(): void {
-  const id = Number(this.router.snapshot.paramMap.get('id'));
-  if(!id) return;
+  productoSeleccionado?: Producto;
+  cargando = true;
+  imagenesProducto: ImagenProducto[] = [];
+  img_url = environment.img_url;
+  imagenSeleccionada: ImagenProducto | null = null;
+  favorito: boolean = false;
+  cantidadSeleccionada: number = 1;
+  sinStock: boolean = false;
+  colorState: string = '';
+  messageState: string = '';
+  iconState: string = '';
+  comentario: string = '';
+  calificacion: number = 0;
+  comentarios: Resenia[] = [];
+  yaPuntuado: boolean = false;
+  puntuacionPromedio: number = 0;
+  procesando = false;
 
-  this.productoService.getProduct(id).subscribe(producto => {
-    this.productoSeleccionado = producto;
-    this.imagenesProducto = producto.ImagenProducto;
-    this.imagenSeleccionada = this.imagenesProducto?.[0] || null;
+  /** Una variante por aroma: cada una tiene su propio precio y stock. */
+  variantesDelProducto: Variante[] = [];
+  varianteSeleccionada?: Variante;
 
-    this.productoSinStockDisponible();
-    this.cargarComentarios();
+  ngOnInit(): void {
+    this.route.paramMap.subscribe(params => {
+      const id = Number(params.get('id'));
+      if(!id){
+        this.cargando = false;
+        return;
+      }
+      this.cargarProducto(id);
+    });
+  }
 
-    this.favoritoService.productoEnFavoritos(this.productoSeleccionado.id!).subscribe({
-      next: (res) => {
-        this.favorito = Boolean(res);
-        console.log(this.favorito);
+  private cargarProducto(id: number){
+    this.cargando = true;
+
+    this.productoService.getProduct(id).subscribe({
+      next: (producto) => {
+        this.aplicarProducto(producto);
+        this.cargando = false;
+
+        this.cargarComentarios();
+
+        if(this.isLogged() && !this.isAdmin()){
+          this.favoritoService.productoEnFavoritos(producto.id!).subscribe({
+            next: (res) => this.favorito = Boolean(res)
+          });
+        }
+      },
+      error: () => {
+        this.productoSeleccionado = undefined;
+        this.cargando = false;
       }
     });
+  }
 
-    this.variantesDelProducto = producto.variantes ?? [];
+  private aplicarProducto(producto: Producto){
+    this.productoSeleccionado = producto;
+    this.imagenesProducto = producto.ImagenProducto ?? [];
+    this.imagenSeleccionada = this.imagenesProducto[0] ?? null;
 
-    if(this.variantesDelProducto.length){
-        this.varianteSeleccionada = this.variantesDelProducto[0];
+    const variantes = producto.VarianteProducto ?? [];
+    // Los clientes no ven los aromas desactivados (el admin sí, marcados).
+    this.variantesDelProducto = this.isAdmin()
+      ? variantes
+      : variantes.filter(v => v.estado !== 'INACTIVO');
+
+    // Aroma inicial: el de la URL (?aroma=ID), si no el primero con stock, si no el primero.
+    const idAromaUrl = Number(this.route.snapshot.queryParamMap.get('aroma'));
+    const previa = this.varianteSeleccionada?.idAroma;
+    const inicial =
+      this.variantesDelProducto.find(v => v.idAroma === (previa ?? idAromaUrl)) ??
+      this.variantesDelProducto.find(v => v.stock > 0 && v.estado !== 'INACTIVO') ??
+      this.variantesDelProducto[0];
+
+    this.seleccionarVariante(inicial, false);
+  }
+
+  /** Cambia el producto mostrado al aroma elegido: precio, stock y lo que se agrega al carrito. */
+  seleccionarVariante(variante: Variante | undefined, actualizarUrl = true){
+    this.varianteSeleccionada = variante;
+    this.cantidadSeleccionada = 1;
+    this.actualizarEstadoStock();
+
+    if(actualizarUrl && variante){
+      // Queda en la URL para poder compartir el link con el aroma ya elegido.
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { aroma: variante.idAroma },
+        queryParamsHandling: 'merge',
+        replaceUrl: true
+      });
     }
+  }
 
-  });
-}
+  get precioDesde(): number | null {
+    const precios = this.variantesDelProducto.filter(v => v.estado !== 'INACTIVO').map(v => v.precio);
+    return precios.length ? Math.min(...precios) : null;
+  }
 
-seleccionarVariante(variante: Variante){
-  this.varianteSeleccionada = variante;
+  get hayPreciosDistintos(): boolean {
+    return new Set(this.variantesDelProducto.map(v => v.precio)).size > 1;
+  }
 
+  private actualizarEstadoStock(){
+    const variante = this.varianteSeleccionada;
+    const productoInactivo = this.productoSeleccionado?.estadoProducto === 'INACTIVO';
+    const stock = variante?.stock ?? 0;
 
-}
+    this.sinStock = !variante || stock <= 0 || variante.estado === 'INACTIVO' || productoInactivo;
 
-// cargarEstadoStock(){
-//   if(this.productoSeleccionado.stock > 5){
-//     this.colorState = 'green';
-//     this.messageState = 'En Stock';
-//     this.iconState = 'check_circle';
-//   }
-//   else if(this.productoSeleccionado.stock <= 5 && this.productoSeleccionado.stock > 1){
-//     this.colorState = 'orange';
-//     this.messageState = 'Stock limitado';
-//     this.iconState = 'info';
-//   }
-//   else if(this.productoSeleccionado.stock === 1){
-//     this.colorState = 'red';
-//     this.messageState = 'Última unidad';
-//     this.iconState = 'warning';
-//   }
-// }
+    if(this.sinStock){
+      this.colorState = 'rgb(114, 114, 114)';
+      this.messageState = productoInactivo || variante?.estado === 'INACTIVO' ? 'No disponible' : 'Sin stock';
+      this.iconState = 'block';
+    } else if(stock === 1){
+      this.colorState = 'red';
+      this.messageState = 'Última unidad';
+      this.iconState = 'warning';
+    } else if(stock <= 5){
+      this.colorState = 'orange';
+      this.messageState = 'Stock limitado';
+      this.iconState = 'info';
+    } else {
+      this.colorState = 'green';
+      this.messageState = 'En stock';
+      this.iconState = 'check_circle';
+    }
+  }
 
-mostrarImagenSeleccionada(id:number){
-  this.imagenSeleccionada = this.imagenesProducto?.find(img => img.id === id) || null;
-}
+  mostrarImagenSeleccionada(id:number){
+    this.imagenSeleccionada = this.imagenesProducto.find(img => img.id === id) || null;
+  }
 
-isAdmin(){
-  return this.loginService.getUsuarioEnSession()?.rol === 'ADMIN'
-}
+  isAdmin(){
+    return this.loginService.isAdmin();
+  }
 
-redirectToUpdate(id:number | undefined){
-  this.routes.navigate([`/producto/modificar/${id}`]);
-}
+  isLogged(){
+    return this.loginService.isLoggedIn();
+  }
 
-  agregarProductoAlCarrito(id:number){
-    this.productoService.getProduct(id).subscribe({
-      next: (data) => {
-        this.carritoService.obtenerCarritoPorUsuario().subscribe({
-          next: (carritoData) => {
-            const productos = carritoData.Mi_Carrito_Producto || [];
-            const cantidadEnElCarrito: number = productos.find((p: { idProducto: number;}) => p.idProducto === id)?.cantidad ?? 0;
-            console.log('Cantidad en el carrito:', cantidadEnElCarrito);
-            console.log('productos:', productos);
-            if(cantidadEnElCarrito! < this.varianteSeleccionada!.stock){
-              this.carritoService.agregarProductoAlCarrito(id, { cantidad: this.cantidadSeleccionada }).subscribe({
-                next: (data) => {
-                  console.log('Producto agregado al carrito: ', data);
-                  this.messageService.add({
-                    severity: 'success',
-                    summary: 'Exito',
-                    detail: 'Se agrego al carrito exitosamente'
-                  })
-                },
-                error: (error) => {
-                  console.error('Error al agregar producto al carrito: ', error);
-                }
-              })
-            } else {
-              this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'Alcanzaste el stock maximo del producto en el carrito'
-              });
-            }
+  redirectToUpdate(id:number | undefined){
+    this.router.navigate([`/producto/modificar/${id}`]);
+  }
+
+  private requiereLogin(): boolean {
+    if(!this.isLogged()){
+      this.router.navigate(['/login']);
+      return true;
+    }
+    return false;
+  }
+
+  agregarProductoAlCarrito(){
+    const variante = this.varianteSeleccionada;
+    if(this.requiereLogin() || !variante?.id || this.procesando) return;
+
+    this.procesando = true;
+    this.carritoService.obtenerCarritoPorUsuario().subscribe({
+      next: (carritoData) => {
+        const items: ProductoCarrito[] = carritoData?.Mi_Carrito_Producto ?? [];
+        const enCarrito = items.find(item => item.idVariante === variante.id)?.cantidad ?? 0;
+
+        if(enCarrito + this.cantidadSeleccionada > variante.stock){
+          this.procesando = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Sin stock suficiente',
+            detail: `Ya tenés ${enCarrito} en el carrito y quedan ${variante.stock} de este aroma`
+          });
+          return;
+        }
+
+        this.carritoService.agregarProductoAlCarrito(variante.id!, { cantidad: this.cantidadSeleccionada }).subscribe({
+          next: () => {
+            this.procesando = false;
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Agregado',
+              detail: `${this.productoSeleccionado?.nombre} (${variante.Aroma?.aroma}) se agregó al carrito`
+            });
+          },
+          error: (err) => {
+            this.procesando = false;
+            this.messageService.add({ severity: 'error', summary: 'Error', detail: mensajeError(err, 'No se pudo agregar al carrito') });
           }
         });
+      },
+      error: () => {
+        this.procesando = false;
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: 'No se pudo leer el carrito' });
       }
     });
   }
 
   agregarAFavoritos(id:number){
+    if(this.requiereLogin()) return;
+
     this.favoritoService.agregarAFavoritos(id).subscribe({
       next: () => {
-        this.exitoFavorito = true;
-        if(!this.favorito){
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Agregado',
-            detail: 'Producto agregado a favoritos'
-          })
-        } else {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Eliminado',
-            detail: 'Producto eliminado de favoritos'
-          })
-        }
-      this.favorito = !this.favorito;
-      },
-      error: (error) => {
         this.messageService.add({
-                severity: 'error',
-                summary: 'Error',
-                detail: 'No se pudo agregar a favoritos'
-              });
-              console.log('error: ', error);
+          severity: 'success',
+          summary: this.favorito ? 'Eliminado' : 'Agregado',
+          detail: this.favorito ? 'Producto eliminado de favoritos' : 'Producto agregado a favoritos'
+        });
+        this.favorito = !this.favorito;
+      },
+      error: (err) => {
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: mensajeError(err, 'No se pudo agregar a favoritos') });
       }
     })
   }
 
-  productoSinStockDisponible(){
-    if(this.varianteSeleccionada!.stock === 0){
-      this.sinStock = true;
-    }
-  }
+  comprarProducto(){
+    const variante = this.varianteSeleccionada;
+    if(this.requiereLogin() || !variante?.id || this.procesando) return;
 
-  comprarProducto(idProducto:number){
-    if(this.cantidadSeleccionada < 1 || this.cantidadSeleccionada > this.varianteSeleccionada!.stock){
+    if(this.cantidadSeleccionada < 1 || this.cantidadSeleccionada > variante.stock){
       this.messageService.add({
         severity: 'error',
         summary: 'Error',
@@ -208,39 +273,71 @@ redirectToUpdate(id:number | undefined){
       })
       return
     }
-    this.compraService.comprarProducto(idProducto, this.cantidadSeleccionada).subscribe({
+
+    this.procesando = true;
+    this.compraService.comprarProducto(variante.id, this.cantidadSeleccionada).subscribe({
       next: (res: Compra) => {
-        this.idCompra = res.id;
-        console.log('idCompra:' + this.idCompra)
-        this.compraExito = true;
-        this.messageService.add({
-            severity: 'success',
-            summary: 'Comprado',
-            detail: 'Producto comprado exitosamente'
-        })
-        this.redirectToVistaCompra(this.idCompra);
+        this.procesando = false;
+        this.router.navigate([`compra/procesar-comprar/${res.id}`]);
       },
-      error: (error) => {
-        console.log('Error al comprar', error)
-        this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'Error al comprar el producto'
-        })
+      error: (err) => {
+        this.procesando = false;
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: mensajeError(err, 'Error al comprar el producto') });
       }
     })
   }
 
-  redirectToVistaCompra(idCompra:number){
-    return this.routes.navigate([`compra/procesar-comprar/${idCompra}`]);
+  // ---- Administración: desactivar en lugar de eliminar ----
+
+  cambiarEstadoProducto(){
+    const producto = this.productoSeleccionado;
+    if(!producto?.id) return;
+
+    const activar = producto.estadoProducto === 'INACTIVO';
+
+    this.confirmationService.confirm({
+      header: activar ? 'Reactivar producto' : 'Desactivar producto',
+      message: activar
+        ? `"${producto.nombre}" vuelve a mostrarse en la tienda.`
+        : `"${producto.nombre}" deja de mostrarse y no se puede comprar. Las compras anteriores no se modifican. Podés reactivarlo cuando quieras.`,
+      acceptLabel: activar ? 'Reactivar' : 'Desactivar',
+      rejectLabel: 'Cancelar',
+      acceptButtonStyleClass: activar ? 'p-button-success' : 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary',
+      accept: () => {
+        this.productoService.cambiarEstado(producto.id!, activar).subscribe({
+          next: (actualizado) => {
+            this.aplicarProducto(actualizado);
+            this.messageService.add({ severity: 'success', summary: 'Listo', detail: activar ? 'Producto reactivado' : 'Producto desactivado' });
+          },
+          error: (err) => this.messageService.add({ severity: 'error', summary: 'Error', detail: mensajeError(err, 'No se pudo cambiar el estado') })
+        });
+      }
+    });
+  }
+
+  cambiarEstadoVariante(){
+    const variante = this.varianteSeleccionada;
+    if(!variante?.id) return;
+
+    const activar = variante.estado === 'INACTIVO';
+
+    this.productoService.cambiarEstadoVariante(variante.id, activar).subscribe({
+      next: (actualizado) => {
+        this.aplicarProducto(actualizado);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Listo',
+          detail: `Aroma ${variante.Aroma?.aroma} ${activar ? 'reactivado' : 'desactivado'}`
+        });
+      },
+      error: (err) => this.messageService.add({ severity: 'error', summary: 'Error', detail: mensajeError(err, 'No se pudo cambiar el estado del aroma') })
+    });
   }
 
   formatearFecha(fecha: Date) {
-    console.log('Fecha a formatear:', fecha);
     const product_date = new Date(fecha).getTime();
-    const now = Date.now();
-
-    const diferencia = now - product_date;
+    const diferencia = Date.now() - product_date;
 
     const segundos = Math.floor(diferencia / 1000);
     const minutos = Math.floor(segundos / 60);
@@ -260,7 +357,6 @@ redirectToUpdate(id:number | undefined){
     return `hace ${anios} ${anios === 1 ? 'año' : 'años'}`;
   }
 
-
   disminuirCantidad(){
     if(this.cantidadSeleccionada > 1) {
       this.cantidadSeleccionada--
@@ -268,29 +364,24 @@ redirectToUpdate(id:number | undefined){
   }
 
   aumentarCantidad(){
-    if(this.cantidadSeleccionada < this.varianteSeleccionada!.stock) {
+    if(this.cantidadSeleccionada < (this.varianteSeleccionada?.stock ?? 0)) {
       this.cantidadSeleccionada++
     }
   }
 
-  esYaPuntuado(){
-    const user = localStorage.getItem('USER');
-    let idUser = 0;
-    if(user){
-      const dataUser = JSON.parse(user);
-      idUser = dataUser.id
-    }
-
-    for(const puntuacion of this.comentarios){
-      if(puntuacion.Usuario.id === idUser){
-        this.yaPuntuado = true;
-      }
-    }
+  private esYaPuntuado(){
+    const idUser = this.loginService.getUsuarioEnSession()?.id;
+    this.yaPuntuado = !!idUser && this.comentarios.some(c => c.Usuario?.id === idUser);
   }
 
   comentar(){
-    if(this.yaPuntuado){
+    if(this.yaPuntuado || !this.productoSeleccionado?.id || this.requiereLogin()){
       return
+    }
+
+    if(this.calificacion < 1){
+      this.messageService.add({ severity: 'warn', summary: 'Falta la calificación', detail: 'Elegí de 1 a 5 estrellas' });
+      return;
     }
 
     const data = {
@@ -298,9 +389,8 @@ redirectToUpdate(id:number | undefined){
       comentario: this.comentario
     }
 
-    this.reseniaService.createResenia(this.productoSeleccionado.id!, data).subscribe({
+    this.reseniaService.createResenia(this.productoSeleccionado.id, data).subscribe({
       next: () => {
-        this.cargarComentarios();
         this.comentario = ''
         this.calificacion = 0;
         this.messageService.add({
@@ -308,28 +398,27 @@ redirectToUpdate(id:number | undefined){
             summary: 'Calificado',
             detail: 'Calificaste este producto'
         })
+        // Recarga el producto para actualizar el promedio.
+        this.cargarProducto(this.productoSeleccionado!.id!);
       },
       error: (err) => {
-        this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: 'No se pudo calificar este producto'
-        })
-
-        console.log(err);
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: mensajeError(err, 'No se pudo calificar este producto') })
       },
     })
   }
 
   cargarComentarios(){
-    this.reseniaService.getAllReseniasFromProducts(this.productoSeleccionado.id!).subscribe({
+    if(!this.productoSeleccionado?.id) return;
+
+    this.puntuacionPromedio = Number((this.productoSeleccionado.puntuacionTotal ?? 0).toFixed(1));
+
+    this.reseniaService.getAllReseniasFromProducts(this.productoSeleccionado.id).subscribe({
       next: (res: Resenia[]) => {
         this.comentarios = res;
         this.esYaPuntuado();
-        this.puntuacionPromedio = Number(this.productoSeleccionado.puntuacionTotal.toFixed(1))
       },
-      error: (err) => {
-        console.log(err);
+      error: () => {
+        this.comentarios = [];
       },
     })
   }

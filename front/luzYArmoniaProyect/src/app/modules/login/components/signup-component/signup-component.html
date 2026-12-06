@@ -48,8 +48,8 @@
         @if(formSignUp.get('password')?.errors?.['required']){
             <span class="error">*La contraseña es obligatoria</span>
         }
-        @if(formSignUp.get('password')?.errors?.['minLength']){
-            <span class="error">*La contraseña debe tener mínimo 8 caracteres, una mayuscula y un número</span>
+        @if(formSignUp.get('password')?.errors?.['minlength']){
+            <span class="error">*La contraseña debe tener mínimo 8 caracteres</span>
         }
       }
       <!-- <input id="contrasenia" type="password" formControlName="password" placeholder="Mínimo 8 caracteres, una mayuscula y un número"> -->
@@ -59,6 +59,10 @@
         <p-password placeholder="Ingrese una contraseña" [(ngModel)]="password" formControlName="password" [toggleMask]="true" autocomplete="off" />
       </div>
 
+
+      @if(errorRegistro){
+        <p class="error">*{{errorRegistro}}</p>
+      }
 
       <button type="submit" [disabled]="formSignUp.invalid">Registrarse</button>
       <p>¿Ya tenés una cuenta? <a class="register-link" [routerLink]="['/login']">Iniciar sesión</a></p>

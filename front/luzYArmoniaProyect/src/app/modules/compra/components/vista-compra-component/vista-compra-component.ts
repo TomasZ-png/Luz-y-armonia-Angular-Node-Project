@@ -4,6 +4,7 @@ import { CompraService } from '../../../../api/services/compraService/compra.ser
 import { Compra } from '../../../products/interface/compra.interface';
 import { Producto } from '../../../products/interface/product.interface';
 import { environment } from '../../../../../environments/environment';
+import { estadoCompraVisual } from '../estado-compra';
 
 @Component({
   selector: 'app-vista-compra-component',
@@ -13,16 +14,18 @@ import { environment } from '../../../../../environments/environment';
 })
 export class VistaCompraComponent implements OnInit{
 
-  private router = inject(ActivatedRoute);
-  private route = inject(Router);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private compraService = inject(CompraService);
-  private idCompra = Number(this.router.snapshot.paramMap.get('id'));
+  private idCompra = Number(this.route.snapshot.paramMap.get('id'));
   backImageUrl = environment.img_url;
   pagoPendiente: boolean = false;
   compra!: Compra;
   icono: string = '';
   color: string = '';
   texto: string = '';
+  errorPago = '';
+  pagando = false;
 
   ngOnInit(){
     this.cargarCompra(this.idCompra);
@@ -32,17 +35,15 @@ export class VistaCompraComponent implements OnInit{
     this.compraService.obtenerCompra(idCompra).subscribe({
       next: (res: Compra) => {
         this.compra = res;
-        if(this.compra.estado === 'PENDIENTE_PAGO' || this.compra.estado === 'CREADA'){
-          this.pagoPendiente = true;
-        }
-        this.establecerEstadoCompra();
-        console.log(this.pagoPendiente)
+        this.pagoPendiente = this.compra.estado === 'PENDIENTE_PAGO' || this.compra.estado === 'CREADA';
+        const visual = estadoCompraVisual(this.compra.estado);
+        this.color = visual.color;
+        this.icono = visual.icono;
+        this.texto = visual.texto;
       },
-      error: (error) => {
-        console.log(error.message);
-        if(error.status === 403){
-          this.route.navigate(['/error'])
-        }
+      error: () => {
+        // 404: no existe o no es de este usuario.
+        this.router.navigate(['/error'])
       },
     })
   }
@@ -52,44 +53,29 @@ export class VistaCompraComponent implements OnInit{
   }
 
   getPrimerImagen(producto: Producto){
-    return producto.ImagenProducto?.length ?
+    return producto?.ImagenProducto?.length ?
     this.backImageUrl + producto.ImagenProducto[0].url :
     'assets/no-image.png';
   }
 
   pagar(){
+    if(this.pagando) return;
+    this.pagando = true;
+    this.errorPago = '';
+
     this.compraService.crearPreferenciaPago(this.idCompra).subscribe({
-      next: (res:any) => {
+      next: (res) => {
         window.location.href = res.initPoint;
       },
       error: (err) => {
-        console.error('Error al iniciar pago', err);
+        this.pagando = false;
+        this.errorPago = err?.error?.error || 'No se pudo iniciar el pago. Intentá de nuevo.';
       }
     })
   }
 
-  establecerEstadoCompra(){
-    if(this.compra.estado === 'PENDIENTE_PAGO'){
-      this.color = 'rgb(255, 174, 0)';
-      this.icono = 'history_toggle_off';
-      this.texto = 'Pago pendiente';
-    } else if(this.compra.estado === 'CANCELADA'){
-      this.color = 'red';
-      this.icono = 'cancel';
-      this.texto = 'Cancelada';
-    } else if(this.compra.estado === 'EXPIRADA'){
-      this.color = 'rgb(114, 114, 114)';
-      this.icono = 'hourglass_disabled';
-      this.texto = 'Expirada';
-    } else {
-      this.color = 'green';
-      this.icono = 'check_circle';
-      this.texto = 'Pagado';
-    }
-  }
-
   redirectToVistaProducto(producto:Producto){
-    return this.route.navigate([`producto/${producto.id}`]);
+    return this.router.navigate([`producto/${producto.id}`]);
   }
 
 }

@@ -9,18 +9,21 @@ export class MercadoPagoController{
 
     async crearPreferencia (req: Request, res: Response) {
         try {
-            const { id } = req.body;
-            const pref = await mercadoPagoService.crearPreferencia(id);
+            const id = Number(req.body?.id);
+
+            if(!Number.isInteger(id) || id <= 0){
+                return res.status(400).json({ error: 'Compra inválida' });
+            }
+
+            const pref = await mercadoPagoService.crearPreferencia(id, req.user!.id);
             res.json(pref);
         } catch (error: any) {
-            // console.error('🔥 ERROR COMPLETO:', error);
-            // console.error('🔥 RESPONSE DATA:', error?.response?.data);
-            // console.error('🔥 RESPONSE STATUS:', error?.response?.status);
-            // console.error('🔥 MESSAGE:', error?.message);
-            res.status(500).json({ 
-                error: 'Error creando preferencia',
-                details: error?.response?.data || error?.message
-            });
+            if(error?.response){
+                // Error de la API de Mercado Pago: se registra, pero no se le muestra al cliente.
+                console.error('Error de Mercado Pago:', error.response.status, error.response.data);
+                return res.status(502).json({ error: 'No se pudo iniciar el pago. Intentá de nuevo.' });
+            }
+            res.status(400).json({ error: error?.message || 'Error creando preferencia' });
         }
     };
 }

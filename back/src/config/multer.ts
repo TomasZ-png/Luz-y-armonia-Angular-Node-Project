@@ -1,19 +1,34 @@
 import multer from 'multer';
-import path from 'path';
+import crypto from 'crypto';
+import fs from 'fs';
+
+export const UPLOADS_PRODUCTOS_DIR = 'uploads/productos';
+fs.mkdirSync(UPLOADS_PRODUCTOS_DIR, { recursive: true });
+
+// La extensión se decide según el tipo de imagen, nunca según el nombre que manda el cliente
+// (antes se podía subir un .html y quedaba servido desde el mismo dominio de la API).
+const EXTENSIONES: Record<string, string> = {
+    'image/jpeg': '.jpg',
+    'image/png': '.png',
+    'image/webp': '.webp',
+};
 
 const storage = multer.diskStorage({
-    destination: 'uploads/productos',
-    filename: (req, file, cb) => {
-        const ext = path.extname(file.originalname);
-        const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
-        cb(null, filename);
+    destination: UPLOADS_PRODUCTOS_DIR,
+    filename: (_req, file, cb) => {
+        const ext = EXTENSIONES[file.mimetype] ?? '.jpg';
+        cb(null, `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`);
     }
 });
 
 export const upload = multer({
     storage,
-    fileFilter: (_, file, cb) => {
-        if(file.mimetype.startsWith('image/')) cb(null, true);
-        else cb(new Error('Solo imagenes'));
+    limits: {
+        fileSize: 5 * 1024 * 1024, // 5 MB por imagen
+        files: 10,
+    },
+    fileFilter: (_req, file, cb) => {
+        if(EXTENSIONES[file.mimetype]) cb(null, true);
+        else cb(new Error('Solo se permiten imágenes JPG, PNG o WEBP'));
     }
-})
+});

@@ -18,10 +18,10 @@ export class AromaService{
   }
 
   create(aroma:string): Observable<any>{
-    return this.http.post(`${this.url}/agregar`, { aroma });
+    return this.http.post(`${this.url}/agregar`, { aroma }, { withCredentials: true });
   }
 
-  delete(id:number): Observable<Aroma>{
-    return this.http.delete<Aroma>(`${this.url}/eliminar/${id}`);
+  delete(id:number): Observable<any>{
+    return this.http.delete(`${this.url}/eliminar/${id}`, { withCredentials: true });
   }
 }

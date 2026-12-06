@@ -18,6 +18,7 @@ export class SignupComponent implements OnInit, OnDestroy {
   private loginService = inject(LoginService);
   private router = inject(Router);
   password!: string;
+  errorRegistro = '';
 
   formSignUp = this.fb.group({
     nombre: ['', Validators.required],
@@ -41,13 +42,15 @@ export class SignupComponent implements OnInit, OnDestroy {
       return;
     }
 
+    this.errorRegistro = '';
     this.loginService.registrarse(this.formSignUp.value).subscribe({
       next: (res) => {
         this.loginService.guardarUsuarioEnSession(res.usuario);
-        this.router.navigate(["/home"]);
+        // Recarga completa para que el header muestre la sesión.
+        window.location.href = '/home';
       },
       error: (error) => {
-        console.log('Error al registrarse', error);
+        this.errorRegistro = error?.error?.error || 'No se pudo completar el registro';
       }
     })
   }

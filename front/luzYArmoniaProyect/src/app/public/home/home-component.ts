@@ -3,6 +3,7 @@ import { ListProductComponent } from "../../modules/products/components/list-pro
 import { BuscarComponent } from "../../modules/buscar-producto/components/buscar-component";
 import { Producto } from '../../modules/products/interface/product.interface';
 import { ProductService } from '../../api/services/productService/productService.service';
+import { LoginService } from '../../api/services/loginService/loginService.service';
 
 @Component({
   selector: 'app-home-component',
@@ -13,28 +14,28 @@ import { ProductService } from '../../api/services/productService/productService
 export class HomeComponent implements OnInit {
 
   private productoService = inject(ProductService);
+  private loginService = inject(LoginService);
 
   productos: Producto[] = [];
-  velas: Producto[] = [];
-  difusores: Producto[] = [];
-  recientes: Producto[] = [];
   admin: boolean = false;
-  secciones: any[] = [];
+  secciones: { titulo: string, productos: Producto[], tipo: 'carousel' | 'grid' }[] = [];
 
   ngOnInit(): void {
-    this.isAdmin();
+    this.admin = this.loginService.isAdmin();
 
     this.productoService.getAll().subscribe({
       next: (res: Producto[]) => {
         this.productos = res;
-        this.velas = res.filter(x => x.Tipo_de_productos?.tipo === 'VELA' && x.estadoProducto === 'DISPONIBLE');
-        this.difusores = res.filter(x => x.Tipo_de_productos?.tipo === 'DIFUSOR' && x.estadoProducto === 'DISPONIBLE');
-        this.recientes = res.filter(x => this.esReciente(x) && x.estadoProducto === 'DISPONIBLE');
+        const disponibles = res.filter(x => x.estadoProducto === 'DISPONIBLE');
+        const velas = disponibles.filter(x => x.Tipo_de_productos?.tipo === 'VELA');
+        const difusores = disponibles.filter(x => x.Tipo_de_productos?.tipo === 'DIFUSOR');
+        const recientes = disponibles.filter(x => this.esReciente(x));
 
         this.secciones = [
-          {titulo: 'Producto recientes', productos: this.recientes, tipo:'carousel'},
-          {titulo: 'Velas', productos: this.velas, tipo:'carousel'},
-          {titulo: 'Difusores', productos: this.difusores, tipo:'carousel'},
+          {titulo: 'Productos recientes', productos: recientes, tipo:'carousel'},
+          {titulo: 'Velas', productos: velas, tipo:'carousel'},
+          {titulo: 'Difusores', productos: difusores, tipo:'carousel'},
+          // El admin ve acá también los desactivados (marcados) para poder reactivarlos.
           {titulo: 'Todo', productos: this.productos, tipo:'grid'},
         ]
       }
@@ -43,20 +44,7 @@ export class HomeComponent implements OnInit {
 
   esReciente(producto: Producto){
     const fechaProducto = new Date(producto.fechaCreacion);
-    const hoy = Date.now();
-
-    return (hoy - fechaProducto.getTime()) <= 7 * 24 * 60 * 60 * 1000;
-  }
-
-  isAdmin(){
-    const user = localStorage.getItem('USER');
-
-    if(user){
-      const userData = JSON.parse(user);
-      if(userData.rol === 'ADMIN'){
-        this.admin = true;
-      }
-    }
+    return (Date.now() - fechaProducto.getTime()) <= 7 * 24 * 60 * 60 * 1000;
   }
 
 }

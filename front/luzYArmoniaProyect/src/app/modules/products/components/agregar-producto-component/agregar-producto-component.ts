@@ -1,5 +1,5 @@
-import { Component, inject } from '@angular/core';
-import { Producto } from '../../interface/product.interface';
+import { Component, inject, ViewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { ProductService } from '../../../../api/services/productService/productService.service';
 import { FormProductsComponent } from "../form-products-component/form-products-component";
 import { ToastModule } from 'primeng/toast';
@@ -16,29 +16,35 @@ export class AgregarProductoComponent {
 
   private productoService = inject(ProductService);
   private messageService = inject(MessageService);
-  exito: boolean = false;
+  private router = inject(Router);
+  @ViewChild(FormProductsComponent) formulario?: FormProductsComponent;
+  guardando = false;
 
   crearProducto(formData: FormData){
-    console.log('ENVÍO AL BACK:', formData);
+    if(this.guardando) return;
+    this.guardando = true;
 
     this.productoService.createProduct(formData).subscribe({
-      next: () => {
-        console.log('OK');
-        this.exito = true;
+      next: (res) => {
+        this.guardando = false;
+        this.formulario?.reiniciar();
         this.messageService.add({
           severity: 'success',
           summary: 'Exito',
           detail: 'Producto creado exitosamente'
         })
+        const id = res?.producto?.id;
+        if(id){
+          setTimeout(() => this.router.navigate([`/producto/${id}`]), 800);
+        }
       },
       error: err => {
-        console.error('ERROR BACK', err);
+        this.guardando = false;
         this.messageService.add({
           severity: 'error',
-          summary: 'Error',
-          detail: 'No se pudo agregar el producto'
+          summary: 'No se pudo agregar el producto',
+          detail: err?.error?.message || err?.error?.error || 'Error inesperado'
         })
-        this.exito = false;
       }
     });
   }

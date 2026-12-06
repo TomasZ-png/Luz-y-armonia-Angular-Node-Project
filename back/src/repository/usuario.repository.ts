@@ -1,28 +1,43 @@
-import { Prisma } from '@prisma/client';
 import { prisma } from '../prisma';
-    
+
+// Lo único que se le devuelve al front de un usuario. Nunca el hash de la contraseña.
+export const usuarioPublicoSelect = {
+    id: true,
+    nombre: true,
+    apellido: true,
+    correo: true,
+    rol: true
+} as const;
+
 export class UsuarioRepository {
 
-    async createUser(data: Prisma.UsuarioCreateInput){
+    // Campos explícitos: el rol y "verificado" no se pueden mandar desde el registro.
+    async createUser(data: { nombre: string, apellido: string, correo: string, password: string }){
         return await prisma.usuario.create({
-            data: { 
-                ...data,
+            data: {
+                nombre: data.nombre,
+                apellido: data.apellido,
+                correo: data.correo,
+                password: data.password,
                 Mi_Carrito: {
                     create: {}
-            }}
+                }
+            },
+            select: usuarioPublicoSelect
         });
     }
 
     async getUserById(id: number){
-        return await prisma.usuario.findUnique(
-            {
-                where:{id}
-            })
+        return await prisma.usuario.findUnique({
+            where: { id },
+            select: usuarioPublicoSelect
+        });
     }
 
-    async getUserByEmail(correo:string){
+    /** Incluye el hash de la contraseña: usar solo para validar el login. */
+    async getUserByEmail(correo: string){
         return await prisma.usuario.findUnique({
-            where: {correo}
-        })
+            where: { correo }
+        });
     }
 }

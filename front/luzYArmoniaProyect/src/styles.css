@@ -213,6 +213,12 @@ a {
   padding: 0;
 }
 
+.btn-chico {
+  padding: 8px 16px;
+  font-size: 14px;
+  box-shadow: none;
+}
+
 /* ---------- Formularios ---------- */
 .campo {
   display: flex;

@@ -1,0 +1,93 @@
+app-mapa {
+  display: block;
+}
+
+.mapa-lienzo {
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  border-radius: var(--radio-grande);
+  overflow: hidden;
+  background: var(--arena);
+  z-index: 0;
+  font-family: var(--fuente-texto);
+}
+
+.mapa-lienzo.editable {
+  cursor: crosshair;
+}
+
+/* ---------- Pin con la forma de gota, en rosa ---------- */
+.mapa-pin {
+  background: none;
+  border: none;
+}
+
+.mapa-pin-forma {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--rosa);
+  border: 3px solid #fff;
+  box-shadow: 0 4px 10px rgba(61, 45, 39, 0.3);
+  transition: transform 0.2s ease, background 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mapa-pin-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.mapa-pin:hover .mapa-pin-forma {
+  transform: rotate(-45deg) scale(1.1);
+}
+
+.mapa-pin.activo .mapa-pin-forma {
+  background: var(--rosa-fuerte);
+  transform: rotate(-45deg) scale(1.2);
+}
+
+/* ---------- Cartel (popup) ---------- */
+.leaflet-popup-content-wrapper {
+  border-radius: var(--radio-chico);
+  box-shadow: var(--sombra-hover);
+}
+
+.leaflet-popup-content {
+  margin: 10px 14px;
+}
+
+.mapa-cartel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--fuente-texto);
+}
+
+.mapa-cartel strong {
+  font-family: var(--fuente-titulos);
+  font-size: 15px;
+  color: var(--texto);
+}
+
+.mapa-cartel span {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.leaflet-container a {
+  color: var(--rosa-fuerte);
+}
+
+.leaflet-bar a {
+  color: var(--texto);
+}

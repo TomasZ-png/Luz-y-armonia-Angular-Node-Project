@@ -9,6 +9,8 @@ import { LoginService } from '../../api/services/loginService/loginService.servi
 import { BannerSlider } from './banner-slider/banner-slider';
 import { environment } from '../../../environments/environment';
 import { MetricasService } from '../../api/services/metricasService/metricas.service';
+import { FeriaService } from '../../api/services/feriaService/feria.service';
+import { Feria, fechaLarga, esHoy } from '../../modules/ferias/feria.interface';
 
 interface Seccion {
   titulo: string;
@@ -43,13 +45,29 @@ export class HomeComponent implements OnInit {
   private productoService = inject(ProductService);
   private loginService = inject(LoginService);
   private metricasService = inject(MetricasService);
+  private feriaService = inject(FeriaService);
 
   admin = false;
   secciones: Seccion[] = [];
   categorias: Categoria[] = [];
+  /** Para el aviso de ferias: la que tiene la próxima fecha (o la primera, si ninguna tiene fechas). */
+  proximaFeria: Feria | null = null;
+  cantidadFerias = 0;
+  readonly fechaLarga = fechaLarga;
+  readonly esHoy = esHoy;
 
   ngOnInit(): void {
     this.admin = this.loginService.isAdmin();
+
+    // Las ferias vienen ordenadas por la fecha más próxima.
+    this.feriaService.getActivas().subscribe({
+      next: ferias => {
+        this.cantidadFerias = ferias.length;
+        this.proximaFeria = ferias[0] ?? null;
+      },
+      error: () => this.proximaFeria = null,
+    });
+
 
     // Si fallan las listas de "más elegidos" / "mejor calificados", el inicio se muestra igual, sin esas secciones.
     forkJoin({

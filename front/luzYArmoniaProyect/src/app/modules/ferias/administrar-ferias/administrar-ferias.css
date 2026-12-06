@@ -1,0 +1,406 @@
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.cabecera .pagina-subtitulo a {
+  color: var(--rosa-fuerte);
+  font-weight: 500;
+}
+
+/* ---------- Formulario ---------- */
+.formulario {
+  padding: 26px;
+  margin-bottom: 32px;
+  scroll-margin-top: 84px;
+}
+
+.formulario-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.formulario-cabecera h2 {
+  font-size: 24px;
+  margin: 0;
+}
+
+.cerrar {
+  border: none;
+  border-radius: 50%;
+  background: var(--crema);
+  color: var(--texto);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cerrar:hover {
+  background: var(--rosa-suave);
+}
+
+.formulario-grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 28px;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+
+.buscar {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.resultados {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 6px;
+  border: 1px solid var(--arena-borde);
+  border-radius: var(--radio-chico);
+  background: #fff;
+}
+
+.resultados button {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.resultados button:hover {
+  background: var(--rosa-claro);
+}
+
+.resultados .material-symbols-outlined {
+  font-size: 18px;
+  color: var(--rosa);
+}
+
+.aviso-busqueda {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.mapa-editable {
+  height: 300px;
+  box-shadow: inset 0 0 0 1px var(--arena-borde);
+  border-radius: var(--radio-grande);
+}
+
+.ayuda {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.ayuda .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.formulario .alerta {
+  margin: 18px 0 0;
+}
+
+.formulario-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--arena-borde);
+}
+
+/* ---------- Lista ---------- */
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.feria {
+  padding: 22px 24px;
+  border: none;
+}
+
+.feria.pausada {
+  background: var(--crema);
+  box-shadow: none;
+  border: 1px dashed var(--arena-borde);
+}
+
+.feria-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.feria-titulos {
+  min-width: 0;
+}
+
+.feria-nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.feria-nombre h2 {
+  font-size: 21px;
+  margin: 0;
+}
+
+.feria-titulos p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.feria-botones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.eliminar {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texto-suave);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eliminar:hover {
+  background: var(--error-fondo);
+  color: var(--error);
+}
+
+/* ---------- Fechas ---------- */
+.fechas-bloque {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--arena-borde);
+}
+
+.fechas-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.fechas-titulo h3 {
+  font-family: var(--fuente-texto);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--caramelo);
+  margin: 0;
+}
+
+.fechas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fecha {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--radio-chico);
+  background: var(--rosa-claro);
+  border: 1px solid var(--rosa-suave);
+}
+
+.fecha.editando {
+  border-color: var(--rosa);
+}
+
+.fecha.pasada {
+  background: var(--crema);
+  border-color: var(--arena-borde);
+  color: var(--texto-suave);
+}
+
+.fecha-texto {
+  display: flex;
+  flex-direction: column;
+  margin-right: 6px;
+}
+
+.fecha-texto strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.fecha-texto strong::first-letter {
+  text-transform: uppercase;
+}
+
+.fecha-texto small {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.mini {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--texto-suave);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini .material-symbols-outlined {
+  font-size: 17px;
+}
+
+.mini:hover {
+  background: #fff;
+  color: var(--rosa-fuerte);
+}
+
+.mini.peligro:hover {
+  color: var(--error);
+}
+
+.sin-fechas {
+  margin: 0;
+  font-size: 14px;
+}
+
+.form-fecha {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  gap: 0 12px;
+  align-items: end;
+  margin-top: 14px;
+  padding: 16px 16px 0;
+  border-radius: var(--radio);
+  background: var(--crema);
+}
+
+.form-fecha-botones {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.form-fecha .mensaje-error {
+  grid-column: 1 / -1;
+  margin: -8px 0 14px;
+}
+
+.pasadas {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.pasadas summary {
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+
+.pasadas .btn {
+  margin-top: 10px;
+}
+
+.vacio {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 40px 28px;
+  text-align: center;
+}
+
+.vacio > .material-symbols-outlined {
+  font-size: 48px;
+  color: var(--caramelo);
+}
+
+.vacio h2 {
+  font-size: 24px;
+  margin: 8px 0;
+}
+
+.vacio p {
+  margin: 0 0 20px;
+}
+
+@media (max-width: 900px) {
+  .formulario-grilla {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .form-fecha {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .form-fecha .campo-nota {
+    grid-column: 1 / -1;
+  }
+
+  .form-fecha-botones {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .formulario {
+    padding: 20px 16px;
+  }
+
+  .fila {
+    grid-template-columns: 1fr;
+  }
+
+  .feria {
+    padding: 18px 16px;
+  }
+
+  .form-fecha {
+    grid-template-columns: 1fr;
+  }
+}

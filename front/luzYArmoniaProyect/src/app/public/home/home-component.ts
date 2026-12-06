@@ -1,4 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
+import { catchError, forkJoin, of } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { ListProductComponent } from "../../modules/products/components/list-product-component/list-product-component";
 import { BuscarComponent } from "../../modules/buscar-producto/components/buscar-component";
@@ -7,6 +8,7 @@ import { ProductService } from '../../api/services/productService/productService
 import { LoginService } from '../../api/services/loginService/loginService.service';
 import { BannerSlider } from './banner-slider/banner-slider';
 import { environment } from '../../../environments/environment';
+import { MetricasService } from '../../api/services/metricasService/metricas.service';
 import { FeriaService } from '../../api/services/feriaService/feria.service';
 import { Feria, fechaLarga, esHoy } from '../../modules/ferias/feria.interface';
 
@@ -42,6 +44,7 @@ export class HomeComponent implements OnInit {
 
   private productoService = inject(ProductService);
   private loginService = inject(LoginService);
+  private metricasService = inject(MetricasService);
   private feriaService = inject(FeriaService);
 
   admin = false;
@@ -65,8 +68,14 @@ export class HomeComponent implements OnInit {
       error: () => this.proximaFeria = null,
     });
 
-    this.productoService.getAll().subscribe({
-      next: (productos: Producto[]) => {
+
+    // Si fallan las listas de "más elegidos" / "mejor calificados", el inicio se muestra igual, sin esas secciones.
+    forkJoin({
+      productos: this.productoService.getAll(),
+      masElegidos: this.metricasService.masElegidos().pipe(catchError(() => of([] as number[]))),
+      mejorCalificados: this.metricasService.mejorCalificados().pipe(catchError(() => of([] as number[]))),
+    }).subscribe({
+      next: ({ productos, masElegidos, mejorCalificados }) => {
         // Los agotados se muestran (con su etiqueta); los desactivados solo los ve la admin, en "Todos".
         const visibles = productos.filter(p => p.estadoProducto !== 'INACTIVO');
         const porTipo = (tipo: string) => visibles.filter(p => p.Tipo_de_productos?.tipo === tipo);
@@ -87,8 +96,18 @@ export class HomeComponent implements OnInit {
           })
           .filter(c => c.cantidad > 0);
 
+        // Según los ids que devuelve el servidor (ya ordenados), solo con productos visibles.
+        const porIds = (ids: number[]) => ids
+          .map(id => visibles.find(p => p.id === id))
+          .filter((p): p is Producto => !!p);
+        // Una fila con muy pocos productos queda vacía: se muestra desde 3.
+        const elegidos = porIds(masElegidos);
+        const calificados = porIds(mejorCalificados);
+
         this.secciones = [
           { titulo: 'Novedades', eyebrow: 'Lo último', productos: novedades, tipo: 'carousel' },
+          { titulo: 'Los más elegidos', eyebrow: 'Lo que más aman', productos: elegidos.length >= 3 ? elegidos : [], tipo: 'carousel' },
+          { titulo: 'Mejor calificados', eyebrow: 'Opiniones de nuestros clientes', productos: calificados.length >= 3 ? calificados : [], tipo: 'carousel' },
           { titulo: 'Velas', eyebrow: 'Para iluminar', productos: porTipo('VELA'), tipo: 'carousel' },
           { titulo: 'Difusores', eyebrow: 'Aroma todo el día', productos: porTipo('DIFUSOR'), tipo: 'carousel' },
           { titulo: 'Body splash', eyebrow: 'Para vos', productos: porTipo('BODY SPLASH'), tipo: 'carousel' },

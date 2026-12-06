@@ -63,6 +63,12 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/promociones/promociones').then(p => p.Promociones)
   },
   {
+    // Métricas del negocio (solo la admin)
+    path: 'metricas',
+    canActivate: [AdminGuard],
+    loadComponent: () => import('./modules/metricas/metricas').then(m => m.MetricasComponent)
+  },
+  {
     path: 'buscar/:value',
     component: ProductoBuscadoComponent
   },

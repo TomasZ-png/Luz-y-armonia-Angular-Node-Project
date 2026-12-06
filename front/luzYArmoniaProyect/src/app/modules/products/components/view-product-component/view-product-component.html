@@ -28,13 +28,12 @@
     <div class="galeria">
       <div class="galeria-principal">
         @if (imagenSeleccionada) {
-          <p-image
-            [src]="img_url + imagenSeleccionada.url"
-            [alt]="productoSeleccionado.nombre"
-            [preview]="true"
-            width="100%"
-            [imageStyle]="{'width': '100%', 'height': '100%', 'object-fit': 'cover'}"
-          ></p-image>
+          <button type="button" class="foto-principal" (click)="abrirVisor()" aria-label="Ver las fotos en grande">
+            <img [src]="img_url + imagenSeleccionada.url" [alt]="productoSeleccionado.nombre">
+            <span class="zoom-pista"><span class="material-symbols-outlined" aria-hidden="true">zoom_in</span>
+              @if (imagenesProducto.length > 1) { {{imagenesProducto.length}} fotos } @else { Ampliar }
+            </span>
+          </button>
         } @else {
           <span class="material-symbols-outlined sin-foto">image</span>
         }
@@ -62,7 +61,7 @@
       <h1 class="nombre">{{productoSeleccionado.nombre}}</h1>
       <p class="mini">{{productoSeleccionado.miniDescripcion}}</p>
 
-      <a class="resumen-estrellas" href="#resenias">
+      <a class="resumen-estrellas" href="javascript:void(0)" (click)="irAResenias()">
         <p-rating [(ngModel)]="puntuacionPromedio" [readonly]="true" />
         @if (comentarios.length) {
           <span>{{puntuacionPromedio}} · {{comentarios.length}} {{comentarios.length === 1 ? 'reseña' : 'reseñas'}}</span>
@@ -106,8 +105,6 @@
                   <small>desactivado</small>
                 } @else if (variante.stock <= 0) {
                   <small>agotado</small>
-                } @else if (hayPreciosDistintos) {
-                  <small>${{variante.precio}}</small>
                 }
               </button>
             }
@@ -190,9 +187,9 @@
       }
 
       <ul class="sellos">
-        <li><span class="material-symbols-outlined">eco</span> Ingredientes naturales</li>
+        <li><span class="material-symbols-outlined">eco</span> 100% natural</li>
         <li><span class="material-symbols-outlined">volunteer_activism</span> Hecho a mano</li>
-        <li><span class="material-symbols-outlined">credit_card</span> Pagás con Mercado Pago</li>
+        <li><span class="material-symbols-outlined">credit_card</span> Mercado Pago</li>
       </ul>
     </div>
   </div>
@@ -283,6 +280,42 @@
     </div>
   </section>
 </div>
+
+  <!-- ---------- Visor de fotos en grande ---------- -->
+  @if (visor !== null && imagenesProducto[visor]; as foto) {
+    <div class="visor" role="dialog" aria-modal="true" aria-label="Fotos del producto" (click)="cerrarVisor()">
+      <div class="visor-barra" (click)="$event.stopPropagation()">
+        <span class="visor-contador">{{visor + 1}} / {{imagenesProducto.length}}</span>
+        <button type="button" class="visor-btn" (click)="cerrarVisor()" aria-label="Cerrar">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="visor-escenario" (touchstart)="tocarInicio($event)" (touchend)="tocarFin($event)">
+        @if (imagenesProducto.length > 1) {
+          <button type="button" class="visor-flecha izquierda" (click)="anteriorFoto($event)" aria-label="Foto anterior">
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+          </button>
+        }
+        <img class="visor-foto" [src]="img_url + foto.url" [alt]="productoSeleccionado.nombre" (click)="$event.stopPropagation()">
+        @if (imagenesProducto.length > 1) {
+          <button type="button" class="visor-flecha derecha" (click)="siguienteFoto($event)" aria-label="Foto siguiente">
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+          </button>
+        }
+      </div>
+
+      @if (imagenesProducto.length > 1) {
+        <div class="visor-miniaturas" (click)="$event.stopPropagation()">
+          @for (img of imagenesProducto; track img.id; let i = $index) {
+            <button type="button" class="visor-mini" [class.activa]="i === visor" (click)="visor = i" [attr.aria-label]="'Ver foto ' + (i + 1)">
+              <img [src]="img_url + img.url" alt="">
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
 } @else if (!cargando) {
   <div class="pagina pagina-angosta no-existe">
     <span class="material-symbols-outlined">search_off</span>

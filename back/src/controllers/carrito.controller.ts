@@ -39,6 +39,21 @@ export class CarritoController{
         }
     }
 
+    async actualizarCantidad(req:Request, res:Response){
+        try {
+            const idVariante = idVarianteDeRuta(req);
+
+            if(!idVariante){
+                return res.status(400).json({ message: 'Variante inválida' });
+            }
+
+            const resultado = await carritoService.actualizarCantidad(req.user!.id, idVariante, req.body?.cantidad);
+            res.status(200).json(resultado);
+        } catch (error:any) {
+            res.status(400).json({message: error.message});
+        }
+    }
+
     async eliminarProductoAlCarrito(req:Request, res:Response){
         try {
             const idVariante = idVarianteDeRuta(req);

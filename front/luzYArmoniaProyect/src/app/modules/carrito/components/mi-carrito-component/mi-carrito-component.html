@@ -20,8 +20,7 @@
               <div class="data-container">
                 <h3 class="titles-main">{{item.VarianteProducto.Producto?.nombre}}</h3>
                 <p class="cantidad">Aroma: {{item.VarianteProducto.Aroma?.aroma}}</p>
-                <p class="cantidad">Cantidad: {{item.cantidad}}</p>
-                <p class="precio-unitario">${{item.VarianteProducto.precio}}</p>
+                <p class="precio-unitario">${{item.VarianteProducto.precio}} c/u</p>
                 @if (!disponible(item)) {
                   <p class="cantidad" style="color: var(--error);">
                     {{item.VarianteProducto.stock < item.cantidad && item.VarianteProducto.estado !== 'INACTIVO' && item.VarianteProducto.Producto?.estadoProducto !== 'INACTIVO'
@@ -31,6 +30,16 @@
                 }
               </div>
             </div>
+            <div class="cantidad-control" role="group" [attr.aria-label]="'Cantidad de ' + item.VarianteProducto.Producto?.nombre">
+              <button type="button" class="cantidad-btn" (click)="cambiarCantidad(item, item.cantidad - 1)" [disabled]="item.cantidad <= 1 || actualizando.has(item.idVariante)" aria-label="Restar uno">
+                <span class="material-symbols-outlined">remove</span>
+              </button>
+              <input type="number" class="cantidad-input" min="1" [max]="maximo(item)" [value]="item.cantidad" (change)="cantidadEscrita(item, $event)" aria-label="Cantidad">
+              <button type="button" class="cantidad-btn" (click)="cambiarCantidad(item, item.cantidad + 1)" [disabled]="item.cantidad >= maximo(item) || actualizando.has(item.idVariante)" aria-label="Sumar uno">
+                <span class="material-symbols-outlined">add</span>
+              </button>
+            </div>
+            <p class="subtotal">${{item.VarianteProducto.precio * item.cantidad}}</p>
             <button class="eliminar-btn" (click)="eliminarProducto(item)" aria-label="Quitar del carrito">
               <span class="material-symbols-outlined">close</span>
             </button>

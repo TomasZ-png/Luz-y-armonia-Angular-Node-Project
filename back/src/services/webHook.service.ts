@@ -5,6 +5,10 @@ export class WebHookService {
 
     constructor(private compraService: CompraService){}
 
+    /**
+     * El body de la notificación no se usa como fuente de verdad: con el id se consulta
+     * el pago directamente a Mercado Pago (así una notificación falsa no puede marcar nada como pagado).
+     */
     async procesarEvento(req: any) {
 
         const type =
@@ -13,46 +17,39 @@ export class WebHookService {
             req.query?.topic;
 
         if (type !== 'payment') {
-            console.log('⏭ Evento ignorado:', type);
             return;
         }
 
-        const paymentId =
-            req.body?.data?.id ||
-            req.query?.id;
+        const paymentId = String(req.body?.data?.id || req.query?.['data.id'] || req.query?.id || '');
 
-        if (!paymentId) {
-            throw new Error('No se recibió paymentId');
+        if (!/^\d+$/.test(paymentId)) {
+            return; // id inválido: se ignora
         }
-
-        console.log('💳 Payment ID recibido:', paymentId);
 
         const paymentResponse = await axios.get(
             `https://api.mercadopago.com/v1/payments/${paymentId}`,
             {
-            headers: {
-                Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`,
-            },
+                headers: {
+                    Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`,
+                },
             }
         );
 
         const payment = paymentResponse.data;
         const estadoPago = payment.status;
-        const compraId = payment.external_reference;
+        const compraId = Number(payment.external_reference);
 
-        console.log('📦 Estado pago:', estadoPago);
-        console.log('🧾 Compra ID:', compraId);
-
-        if (!compraId) {
-            throw new Error('Pago sin external_reference');
+        if (!Number.isInteger(compraId) || compraId <= 0) {
+            return;
         }
 
         if (estadoPago === 'approved') {
-            await this.compraService.marcarCompraComoPagada(Number(compraId));
+            await this.compraService.marcarCompraComoPagada(compraId, paymentId, Number(payment.transaction_amount));
         }
 
-        if (estadoPago === 'rejected') {
-            await this.compraService.marcarCompraComoCancelada(Number(compraId));
+        // 'rejected' no cancela la compra: la clienta puede reintentar con otro medio en el mismo checkout.
+        if (estadoPago === 'cancelled') {
+            await this.compraService.marcarCompraComoCancelada(compraId);
         }
     }
 }

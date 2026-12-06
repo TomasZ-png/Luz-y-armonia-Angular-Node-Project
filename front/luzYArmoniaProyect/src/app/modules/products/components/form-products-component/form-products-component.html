@@ -1,175 +1,217 @@
-<h2>
-  {{modo === 'crear' ? 'Agregar Producto': 'Editar Producto'}}
-</h2>
+<section class="pagina">
+  <header class="cabecera">
+    <p class="eyebrow">Panel de administración</p>
+    <h1 class="pagina-titulo">{{ modo === 'crear' ? 'Agregar producto' : 'Editar producto' }}</h1>
+    <p class="pagina-subtitulo">Completá los datos, elegí los aromas con su precio y stock, y subí las fotos.</p>
+  </header>
 
-<form class="form-product" [formGroup]="formProduct" (ngSubmit)="sendProduct()">
-<div class="inputs-container">
+  <form class="form-producto" [formGroup]="formProduct" (ngSubmit)="sendProduct()" novalidate>
+    <div class="columna-principal">
 
-  <label for="tipo-producto">Tipo de producto:
-    @if(isInvalid('idTipoProducto')){
-    <span class="error">*El tipo de producto es obligatorio</span>
-  }
-  </label>
-  <select id="tipo-producto" formControlName="idTipoProducto">
-    <option [ngValue]="null" disabled >-- Seleccione un producto --</option>
-    @for(tipo of tiposDeProductos; track tipo.id){
-      <option [value]="tipo.id">{{tipo.tipo}}</option>
-    }
-  </select>
+      <!-- 1. Datos básicos -->
+      <fieldset class="tarjeta seccion">
+        <legend><span class="paso">1</span> Datos del producto</legend>
 
-  <div class="">
-    <div class="labels-column">
-      <label for="name">Nombre:
-        @if(isInvalid('nombre')){
-          <span class="error">*El nombre es obligatorio</span>
-        }
-      </label>
-      <input type="text" id="name" formControlName="nombre" placeholder="Nombre del producto">
-    </div>
+        <div class="fila">
+          <div class="campo">
+            <label for="tipo-producto">Tipo de producto</label>
+            <select id="tipo-producto" formControlName="idTipoProducto">
+              <option [ngValue]="null" disabled>Elegí un tipo</option>
+              @for (tipo of tiposDeProductos; track tipo.id) {
+                <option [ngValue]="tipo.id">{{ tipo.tipo }}</option>
+              }
+            </select>
+            @if (isInvalid('idTipoProducto')) {
+              <p class="mensaje-error">Elegí el tipo de producto.</p>
+            }
+          </div>
 
-  </div>
-
-  <div class="labels-column">
-    <label for="arom">Aromas:
-      @if(isInvalid('idAroma')){
-        <span class="error">*El aroma es obligatorio</span>
-      }
-    </label>
-    <div class="aromas-container">
-      @for(aroma of aromas; track aroma.id){
-        <label class="label-aroma">
-          <input type="checkbox"
-                [value]="aroma.id"
-                (change)="onAromaChange($event, aroma)">
-          {{aroma.aroma}}
-        </label>
-      }
-    </div>
-  </div>
-
-  <div class="mini-description labels-column">
-    <label for="mini-des">Mini descripción:
-      @if(isInvalid('miniDescripcion')){
-        <span class="error">*La mini descripción es obligatoria</span>
-      }
-    </label>
-    <input type="text" id="mini-des" formControlName="miniDescripcion" placeholder="Una breve descripción del producto">
-  </div>
-
-  <div class="two-inputs">
-    <div class="labels-column">
-      <label for="dur">Duración:
-        @if(isInvalid('duracion')){
-          <span class="error">*La duración es obligatoria</span>
-        }
-      </label>
-      <input type="text" id="dur" formControlName="duracion" placeholder="Duración del producto (ej: 2 horas, 3 días, etc)">
-    </div>
-
-    <div class="labels-column">
-      <label for="mat">Material:
-        @if(isInvalid('material')){
-          <span class="error">*El material es obligatorio</span>
-        }
-      </label>
-      <input type="text" id="mat" formControlName="material" placeholder="Material del producto (ej: cera, vidrio, etc)">
-    </div>
-  </div>
-
-  <div class="labels-column">
-    <label for="des">Descripción:
-      @if(isInvalid('descripcion')){
-        <span class="error">*La descripcion es obligatoria</span>
-      }
-    </label>
-    <textarea formControlName="descripcion" id="des" placeholder="Descripcion del producto"></textarea>
-  </div>
-  <!-- <input type="text" id="des" formControlName="descripcion" placeholder="Descripcion del producto"> -->
-
-  <div class="two-inputs">
-    <div class="labels-column">
-      <label for="price">Precio:
-        @if(isInvalid('precio')){
-            <span class="error">*El precio es obligatorio</span>
-        }
-      </label>
-      <input type="number" formControlName="precio" id="price" placeholder="Precio del producto por unidad">
-    </div>
-
-    <div class="labels-column">
-      <label for="stck">Stock:
-        @if(isInvalid('stock')){
-            <span class="error">*El stock es obligatorio</span>
-        }
-      </label>
-      <input type="number" formControlName="stock" id="stck" placeholder="Stock del producto">
-    </div>
-  </div>
-
-  @if(mostrarTamanio){
-    <div class="two-inputs">
-      <div class="labels-column">
-        <label for="size-h">Alto:
-          @if(isInvalid('alto')){
-            <span class="error">*La altura es obligatoria</span>
-          }
-        </label>
-        <input type="number" formControlName="alto" id="size-h" placeholder="Alto del producto en cm">
-      </div>
-
-      <div class="labels-column">
-        <label for="size-w">Ancho:
-          @if(isInvalid('ancho')){
-            <span class="error">*El ancho es obligatorio</span>
-          }
-        </label>
-        <input type="number" formControlName="ancho" id="size-w" placeholder="Ancho del producto en cm">
-      </div>
-    </div>
-  } @else {
-    <label for="size-m">Mililitros:
-      @if(isInvalid('mililitros')){
-        <span class="error">*Los mililitros son obligatorios</span>
-      }
-    </label>
-    <input type="number" formControlName="mililitros" id="size-m" placeholder="Cantidad de mililitros del producto">
-  }
-
-  <div>
-    <label for="isPrem">Premium</label>
-    <input type="checkbox" formControlName="premium" id="isPrem">
-  </div>
-
-  <button type="submit">
-    {{modo === 'crear' ? 'Agregar' : 'Actualizar'}}
-  </button>
-</div>
-<div class="images-container">
-  <label for="img">Imagenes: {{imagenesParaMostrar.length}}/10</label>
-  @if(imagenesParaMostrar.length < 10){
-    <div class="img-input">
-      <span class="file-name">
-        <span class="material-symbols-outlined">add</span>
-        Agregar imagen
-      </span>
-      <input
-      class="custom-file-input"
-      type="file"
-      id="img"
-      multiple accept="image/*"
-      (change)="onImagesSelected($event)">
-    </div>
-  }
-
-  <div class="imgs-array">
-    @if(imagenesParaMostrar.length > 0){
-      @for(img of imagenesParaMostrar; track $index; let i = $index ){
-        <div class="img-container">
-          <p-button icon="pi pi-times" [rounded]="true" severity="secondary" (onClick)="eliminarImagen(i)"/>
-          <img [src]="img.url" alt="imagen {{i}}" >
+          <div class="campo">
+            <label for="name">Nombre</label>
+            <input type="text" id="name" formControlName="nombre" placeholder="Ej: Vela de soja Lavanda">
+            @if (isInvalid('nombre')) {
+              <p class="mensaje-error">El nombre es obligatorio.</p>
+            }
+          </div>
         </div>
-      }
-    }
-  </div>
-</div>
-</form>
+
+        <div class="campo">
+          <label for="mini-des">Mini descripción</label>
+          <input type="text" id="mini-des" formControlName="miniDescripcion" placeholder="Una frase corta que aparece debajo del nombre">
+          @if (isInvalid('miniDescripcion')) {
+            <p class="mensaje-error">La mini descripción es obligatoria.</p>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="des">Descripción</label>
+          <textarea id="des" formControlName="descripcion" rows="5" placeholder="Contá cómo es el producto, cómo se usa, qué lo hace especial…"></textarea>
+          @if (isInvalid('descripcion')) {
+            <p class="mensaje-error">La descripción es obligatoria.</p>
+          }
+        </div>
+
+        <label class="interruptor">
+          <input type="checkbox" formControlName="premium" id="isPrem">
+          <span class="interruptor-pista" aria-hidden="true"></span>
+          <span>
+            <strong>Producto premium</strong>
+            <small class="texto-suave">Se muestra con un sello dorado.</small>
+          </span>
+        </label>
+      </fieldset>
+
+      <!-- 2. Características -->
+      <fieldset class="tarjeta seccion">
+        <legend><span class="paso">2</span> Características</legend>
+
+        <div class="fila">
+          <div class="campo">
+            <label for="dur">Duración</label>
+            <input type="text" id="dur" formControlName="duracion" placeholder="Ej: 40 horas, 3 meses">
+            @if (isInvalid('duracion')) {
+              <p class="mensaje-error">La duración es obligatoria.</p>
+            }
+          </div>
+
+          <div class="campo">
+            <label for="mat">Material</label>
+            <input type="text" id="mat" formControlName="material" placeholder="Ej: cera de soja, vidrio">
+            @if (isInvalid('material')) {
+              <p class="mensaje-error">El material es obligatorio.</p>
+            }
+          </div>
+        </div>
+
+        @if (mostrarTamanio) {
+          <div class="fila">
+            <div class="campo">
+              <label for="size-h">Alto (cm)</label>
+              <input type="number" min="0" formControlName="alto" id="size-h" placeholder="Ej: 10">
+              @if (isInvalid('alto')) {
+                <p class="mensaje-error">La altura es obligatoria.</p>
+              }
+            </div>
+
+            <div class="campo">
+              <label for="size-w">Ancho (cm)</label>
+              <input type="number" min="0" formControlName="ancho" id="size-w" placeholder="Ej: 8">
+              @if (isInvalid('ancho')) {
+                <p class="mensaje-error">El ancho es obligatorio.</p>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="fila">
+            <div class="campo">
+              <label for="size-m">Mililitros</label>
+              <input type="number" min="0" formControlName="mililitros" id="size-m" placeholder="Ej: 250">
+              @if (isInvalid('mililitros')) {
+                <p class="mensaje-error">Los mililitros son obligatorios.</p>
+              }
+            </div>
+          </div>
+        }
+      </fieldset>
+
+      <!-- 3. Aromas, precio y stock -->
+      <fieldset class="tarjeta seccion">
+        <legend><span class="paso">3</span> Aromas, precio y stock</legend>
+        <p class="ayuda texto-suave">
+          Marcá los aromas en los que viene este producto. Cada uno tiene su propio precio y stock.
+          @if (modo === 'editar') {
+            Si desmarcás un aroma se desactiva (no se borra): las compras anteriores quedan intactas y lo podés volver a marcar.
+          }
+        </p>
+
+        <div class="aromas">
+          @for (aroma of aromas; track aroma.id) {
+            <label class="aroma-opcion" [class.marcado]="tieneAroma(aroma.id)">
+              <input type="checkbox"
+                     [value]="aroma.id"
+                     [checked]="tieneAroma(aroma.id)"
+                     (change)="onAromaChange($event, aroma)">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ tieneAroma(aroma.id) ? 'check' : 'add' }}</span>
+              {{ aroma.aroma | titlecase }}
+            </label>
+          } @empty {
+            <p class="texto-suave">Todavía no hay aromas cargados.</p>
+          }
+        </div>
+
+        @if (variantes.length) {
+          <div class="variantes">
+            <div class="variantes-cabecera" aria-hidden="true">
+              <span>Aroma</span>
+              <span>Precio</span>
+              <span>Stock</span>
+            </div>
+            @for (item of variantesInfo; track item.variante.idAroma) {
+              <div class="variante">
+                <span class="variante-nombre">{{ item.aroma?.aroma | titlecase }}</span>
+                <div class="campo campo-prefijo">
+                  <label class="solo-lectores" [for]="'precio-' + item.variante.idAroma">Precio de {{ item.aroma?.aroma }}</label>
+                  <span class="prefijo" aria-hidden="true">$</span>
+                  <input [id]="'precio-' + item.variante.idAroma" type="number" min="1" placeholder="0"
+                         [(ngModel)]="item.variante.precio" [ngModelOptions]="{standalone: true}">
+                </div>
+                <div class="campo">
+                  <label class="solo-lectores" [for]="'stock-' + item.variante.idAroma">Stock de {{ item.aroma?.aroma }}</label>
+                  <input [id]="'stock-' + item.variante.idAroma" type="number" min="0" step="1" placeholder="0"
+                         [(ngModel)]="item.variante.stock" [ngModelOptions]="{standalone: true}">
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        @if (errorVariantes) {
+          <p class="alerta alerta-error">
+            <span class="material-symbols-outlined" aria-hidden="true">error</span>
+            {{ errorVariantes }}
+          </p>
+        }
+      </fieldset>
+    </div>
+
+    <!-- 4. Fotos -->
+    <aside class="columna-lateral">
+      <fieldset class="tarjeta seccion fotos">
+        <legend><span class="paso">4</span> Fotos <small class="texto-suave">{{ imagenesParaMostrar.length }}/10</small></legend>
+        <p class="ayuda texto-suave">La primera foto es la portada del producto.</p>
+
+        @if (imagenesParaMostrar.length < 10) {
+          <label class="subir" for="img">
+            <span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span>
+            <strong>Agregar fotos</strong>
+            <small class="texto-suave">JPG, PNG o WEBP</small>
+            <input type="file" id="img" multiple accept="image/*" (change)="onImagesSelected($event)">
+          </label>
+        }
+
+        @if (imagenesParaMostrar.length) {
+          <div class="miniaturas">
+            @for (img of imagenesParaMostrar; track img.url; let i = $index) {
+              <div class="miniatura" [class.portada]="i === 0">
+                <img [src]="img.url" [alt]="'Foto ' + (i + 1)">
+                @if (i === 0) {
+                  <span class="chip chip-arena etiqueta-portada">Portada</span>
+                }
+                <button type="button" class="quitar" (click)="eliminarImagen(i)" [attr.aria-label]="'Quitar foto ' + (i + 1)">
+                  <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </fieldset>
+
+      <div class="acciones">
+        <button type="submit" class="btn btn-primario btn-bloque">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ modo === 'crear' ? 'add' : 'save' }}</span>
+          {{ modo === 'crear' ? 'Agregar producto' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </aside>
+  </form>
+</section>

@@ -1,45 +1,70 @@
-import { MiCarritoRepository } from "../repository/miCarrito.repository";
 import { UsuarioRepository } from "../repository/usuario.repository";
 import bcrypt from "bcrypt";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export class UsuarioService{
 
     constructor(private usuarioRepository: UsuarioRepository){}
 
     async signUp(data: any){
-        const email = data.correo;
-        
-        const usuario = await this.usuarioRepository.getUserByEmail(email);
-        
+        const nombre = typeof data?.nombre === 'string' ? data.nombre.trim() : '';
+        const apellido = typeof data?.apellido === 'string' ? data.apellido.trim() : '';
+        const correo = typeof data?.correo === 'string' ? data.correo.trim().toLowerCase() : '';
+        const password = typeof data?.password === 'string' ? data.password : '';
+
+        if(!nombre || !apellido){
+            throw new Error('El nombre y el apellido son obligatorios.');
+        }
+
+        if(nombre.length > 100 || apellido.length > 100){
+            throw new Error('El nombre o el apellido son demasiado largos.');
+        }
+
+        if(!EMAIL_REGEX.test(correo) || correo.length > 255){
+            throw new Error('El correo no es válido.');
+        }
+
+        if(password.length < 8 || password.length > 72){
+            throw new Error('La contraseña debe tener entre 8 y 72 caracteres.');
+        }
+
+        const usuario = await this.usuarioRepository.getUserByEmail(correo);
+
         if(usuario !== null){
             throw new Error('El email ingresado ya existe.');
         }
-        
-        const passHashed = await bcrypt.hash(data.password, 10);
-        data.password = passHashed;
-        
-        return await this.usuarioRepository.createUser(data);
+
+        const passHashed = await bcrypt.hash(password, 10);
+
+        return await this.usuarioRepository.createUser({ nombre, apellido, correo, password: passHashed });
     }
 
     async signIn(email:string, pass:string){
-        const usuario = await this.usuarioRepository.getUserByEmail(email);
+        const correo = typeof email === 'string' ? email.trim().toLowerCase() : '';
+        const usuario = correo ? await this.usuarioRepository.getUserByEmail(correo) : null;
 
-        if(!usuario){
-            throw new Error('No existe registros con el correo ingresado.');
+        // Mismo mensaje en los dos casos para no revelar qué correos están registrados.
+        const passOk = usuario && typeof pass === 'string'
+            ? await bcrypt.compare(pass, usuario.password)
+            : false;
+
+        if(!usuario || !passOk){
+            throw new Error('Correo o contraseña incorrectos.');
         }
 
-        const passHashed = await bcrypt.compare(pass, usuario.password)
-        
-        if(!passHashed){
-            throw new Error("La contraseña no coincide.");            
-        }
-
-        return usuario;
+        return {
+            id: usuario.id,
+            nombre: usuario.nombre,
+            apellido: usuario.apellido,
+            correo: usuario.correo,
+            rol: usuario.rol
+        };
     }
 
     async getUserById(id:number){
         const user = await this.usuarioRepository.getUserById(id);
-        
+
         if(!user){
             throw new Error(`No se encontró al usuario de id ${id}`);
         }

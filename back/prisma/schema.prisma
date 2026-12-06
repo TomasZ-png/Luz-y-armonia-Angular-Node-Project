@@ -138,3 +138,17 @@ model VarianteProducto {
 
   @@unique([idProducto, idAroma], map: "variante_producto_unique")
 }
+
+/// Imágenes promocionales del slider del inicio. Las carga la administradora.
+model Banner {
+  id            Int      @id @default(autoincrement())
+  imagen        String   @db.VarChar(255)
+  titulo        String?  @db.VarChar(80)
+  subtitulo     String?  @db.VarChar(160)
+  textoBoton    String?  @db.VarChar(30)
+  /// Ruta interna de la tienda, por ejemplo /producto/5 o /buscar/vainilla
+  enlace        String?  @db.VarChar(255)
+  orden         Int      @default(0)
+  activo        Boolean  @default(true)
+  fechaCreacion DateTime @default(now()) @db.Timestamp(6)
+}

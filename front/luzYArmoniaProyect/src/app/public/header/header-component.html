@@ -1,122 +1,73 @@
-<nav>
-  <div class="nav-container">
-    <div class="brand-container">
-      <a class="title"  (click)="goToHome()">
-        <h2 class="titles-main">Luz y Armonía</h2>
-      </a>
-    </div>
-    <div class="function-container">
-      <ul class="items-nav">
-        @if(isLogged()){
-        @if (!admin) {
-          <li routerLink="/carrito" class="item-nav">
-            <a class="nav-list header">
-              <span class="material-symbols-outlined">shopping_cart</span>
-              Mi carrito
-              @if(cantidadProductoCarrito > 0){
-                <span class="contador-carrito">{{cantidadProductoCarrito}}</span>
+<header class="header">
+  <div class="header-contenido">
+    <a class="marca" routerLink="/home" aria-label="Ir al inicio">
+      <span class="marca-nombre">Luz y Armonía</span>
+    </a>
 
-                @if(cantidadProductoCarrito > 9){
-                  <span class="contador-carrito">+9</span>
-                }
-              }
-            </a>
-          </li>
-          <li routerLink="/favoritos" class="item-nav ">
-            <a class="nav-list header">
-              <span class="material-symbols-outlined">favorite</span>
-              Mis favoritos
-            </a>
-          </li>
-          <li routerLink="/compra" class="item-nav ">
-            <a class="nav-list header">
-              <span class="material-symbols-outlined">inventory</span>
-              Mis compras
-            </a>
-          </li>
+    <nav class="nav" aria-label="Navegación principal">
+      @if (isLogged()) {
+        @if (!admin) {
+          <a class="nav-link" routerLink="/carrito" routerLinkActive="activo">
+            <span class="material-symbols-outlined">shopping_bag</span>
+            <span class="nav-texto">Mi carrito</span>
+            @if (cantidadProductoCarrito > 0) {
+              <span class="contador">{{cantidadProductoCarrito > 9 ? '9+' : cantidadProductoCarrito}}</span>
+            }
+          </a>
+          <a class="nav-link" routerLink="/favoritos" routerLinkActive="activo">
+            <span class="material-symbols-outlined">favorite</span>
+            <span class="nav-texto">Favoritos</span>
+          </a>
+          <a class="nav-link" routerLink="/compra" routerLinkActive="activo">
+            <span class="material-symbols-outlined">package_2</span>
+            <span class="nav-texto">Mis compras</span>
+          </a>
         } @else {
-          <!--
-          <li class="item-nav " routerLink="/producto/agregar">
-            <a class="nav-list header" >
-              <span class="material-symbols-outlined">add</span>
-              Agregar producto
-            </a>
-          </li>-->
-          <li class="item-nav dropdown-container ">
-            <a class="nav-list dropdown-trigger header">
-              <span class="material-symbols-outlined">add</span>
-              Agregar
-              <span class="material-symbols-outlined arrow">
-                keyboard_arrow_down
-              </span>
-            </a>
-            <div class="dropdown-menu">
-              <ul>
-                <li routerLink="/aroma/agregar" class="dropdown-item">
-                  <a>
-                    <span class="material-symbols-outlined">spa</span>
-                    Aroma
-                  </a>
-                </li>
-                <li class="dropdown-item">
-                  <a>
-                    <span class="material-symbols-outlined">air_freshener</span>
-                    Tipo de producto
-                  </a>
-                </li>
-                <li (onClick)="$event.stopPropagation();" routerLink="/producto/agregar" class="dropdown-item">
-                  <a>
-                    <span class="material-symbols-outlined">candle</span>
-                    Producto
-                  </a>
-                </li>
-              </ul>
+          <div class="menu" [class.abierto]="menuAbierto === 'agregar'">
+            <button type="button" class="nav-link" (click)="alternarMenu('agregar', $event)"
+                    [attr.aria-expanded]="menuAbierto === 'agregar'">
+              <span class="material-symbols-outlined">add_circle</span>
+              <span class="nav-texto">Agregar</span>
+              <span class="material-symbols-outlined flecha">expand_more</span>
+            </button>
+            <div class="menu-lista">
+              <a routerLink="/producto/agregar" (click)="cerrarMenu()">
+                <span class="material-symbols-outlined">candle</span> Producto
+              </a>
+              <a routerLink="/aroma/agregar" (click)="cerrarMenu()">
+                <span class="material-symbols-outlined">spa</span> Aroma
+              </a>
             </div>
-          </li>
+          </div>
+          <a class="nav-link" routerLink="/promociones" routerLinkActive="activo">
+            <span class="material-symbols-outlined">photo_library</span>
+            <span class="nav-texto">Promociones</span>
+          </a>
         }
-        <li class="item-nav dropdown-container ">
-            <a class="nav-list dropdown-trigger header">
-              <span class="material-symbols-outlined">account_circle</span>
-              {{usuario}}
-              <span class="material-symbols-outlined arrow">
-                keyboard_arrow_down
-              </span>
-            </a>
-            <div class="dropdown-menu">
-              <ul>
-                <li class="dropdown-item">
-                  <a >
-                    <span class="material-symbols-outlined">person</span>
-                    Mi perfil
-                  </a>
-                </li>
-                <li class="dropdown-item">
-                  <a >
-                    <span class="material-symbols-outlined">settings</span>
-                    Configuración
-                  </a>
-                </li>
-                <li class="dropdown-item">
-                  <a >
-                    <span class="material-symbols-outlined">notifications</span>
-                    Notificaciones
-                  </a>
-                </li>
-                <li (click)="logout()" class="dropdown-item">
-                  <a >
-                    <span class="material-symbols-outlined">logout</span>
-                    Cerrar sesión
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </li>
-        }
-        @else {
-          <li routerLink="/login" class="item-nav login">Iniciar Sesion</li>
-          <li routerLink="/login/registrarse" class="item-nav login">Registrarse</li>
-        }
-      </ul>
-    </div>
+
+        <div class="menu" [class.abierto]="menuAbierto === 'usuario'">
+          <button type="button" class="nav-link usuario" (click)="alternarMenu('usuario', $event)"
+                  [attr.aria-expanded]="menuAbierto === 'usuario'">
+            <span class="avatar">{{inicial}}</span>
+            <span class="nav-texto">{{usuario}}</span>
+            <span class="material-symbols-outlined flecha">expand_more</span>
+          </button>
+          <div class="menu-lista">
+            @if (admin) {
+              <p class="menu-rol">Administradora</p>
+            }
+            <button type="button" (click)="logout()">
+              <span class="material-symbols-outlined">logout</span> Cerrar sesión
+            </button>
+          </div>
+        </div>
+      } @else {
+        <a class="nav-link" routerLink="/login" aria-label="Iniciar sesión">
+          <span class="material-symbols-outlined" aria-hidden="true">person</span>
+          <span class="nav-texto">Iniciar sesión</span>
+        </a>
+        <a class="btn btn-primario btn-chico" routerLink="/login/registrarse">Registrarse</a>
+      }
+    </nav>
   </div>
-  </nav>
+</header>

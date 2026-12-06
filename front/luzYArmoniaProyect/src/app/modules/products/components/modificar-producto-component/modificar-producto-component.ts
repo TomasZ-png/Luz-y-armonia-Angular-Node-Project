@@ -4,11 +4,12 @@ import { FormProductsComponent } from "../form-products-component/form-products-
 import { ProductService } from '../../../../api/services/productService/productService.service';
 import { MessageService } from 'primeng/api';
 import { Producto } from '../../interface/product.interface';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-modificar-producto-component',
   imports: [Toast, FormProductsComponent],
+  providers: [MessageService],
   templateUrl: './modificar-producto-component.html',
   styleUrl: './modificar-producto-component.css',
 })
@@ -16,26 +17,29 @@ export class ModificarProductoComponent implements OnInit {
 
   private productoService = inject(ProductService);
   private messageService = inject(MessageService);
+  private route = inject(ActivatedRoute);
   productoSeleccionado!: Producto;
-  router = inject(ActivatedRoute);
-  exito: boolean = false;
+  guardando = false;
 
-  ngOnInit(): void {
-    const id = Number(this.router.snapshot.paramMap.get('id'));
-
-      this.productoService.getProduct(id).subscribe(producto => {
-        this.productoSeleccionado = producto;
-      })
+  private get id(){
+    return Number(this.route.snapshot.paramMap.get('id'));
   }
 
-modificarProducto(formData: FormData){
-    console.log('ENVÍO AL BACK:', formData);
-    const id = Number(this.router.snapshot.paramMap.get('id'));
+  ngOnInit(): void {
+    this.productoService.getProduct(this.id).subscribe(producto => {
+      this.productoSeleccionado = producto;
+    })
+  }
 
-    this.productoService.updateProduct(id, formData).subscribe({
-      next: () => {
-        console.log('OK');
-        this.exito = true;
+  modificarProducto(formData: FormData){
+    if(this.guardando) return;
+    this.guardando = true;
+
+    this.productoService.updateProduct(this.id, formData).subscribe({
+      next: (producto) => {
+        this.guardando = false;
+        // Recarga el formulario con lo guardado (ids de aromas nuevos, imágenes, etc.).
+        this.productoSeleccionado = producto;
         this.messageService.add({
           severity: 'success',
           summary: 'Exito',
@@ -43,8 +47,12 @@ modificarProducto(formData: FormData){
         })
       },
       error: err => {
-        console.error('ERROR BACK', err);
-        this.exito = false;
+        this.guardando = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'No se pudo modificar',
+          detail: err?.error?.message || err?.error?.error || 'Error inesperado'
+        })
       }
     });
   }

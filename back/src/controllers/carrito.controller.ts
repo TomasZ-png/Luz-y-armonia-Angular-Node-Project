@@ -1,25 +1,23 @@
 import { type Request, type Response } from "express"
 import { MiCarritoRepository } from "../repository/miCarrito.repository";
 import { CarritoService } from "../services/carrito.service";
-import { ProductoRepository } from "../repository/producto.repository";
 import { VarianteRepository } from "../repository/variante.repository";
 
 const carritoRepository = new MiCarritoRepository();
-const productoRepository = new ProductoRepository();
 const varianteRepository = new VarianteRepository();
-const carritoService = new CarritoService(carritoRepository, productoRepository, varianteRepository);
+const carritoService = new CarritoService(carritoRepository, varianteRepository);
 
+function idVarianteDeRuta(req: Request): number | null {
+    const id = Number(req.params.id);
+    return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+// Todas las rutas de carrito pasan por isAuthenticated, así que req.user siempre existe.
 export class CarritoController{
 
     async getCarritoByUserId(req:Request, res:Response){
         try {
-            const idUsuario = req.user?.id;
-            
-            if (!idUsuario) {
-                return res.status(401).json({ error: 'No autenticado' });
-            }
-            
-            const carrito = await carritoService.getCarritoByUserId(idUsuario);
+            const carrito = await carritoService.getCarritoByUserId(req.user!.id);
             res.status(200).json(carrito);
         } catch (error:any) {
             res.status(400).json({message: error.message});
@@ -28,15 +26,13 @@ export class CarritoController{
 
     async agregarProductoAlCarrito(req:Request, res:Response){
         try {
-            const { cantidad } = req.body;
-            const idVariante = Number(req.params.id);
-            const idUsuario = req.user?.id;
+            const idVariante = idVarianteDeRuta(req);
 
-            if (!idUsuario) {
-                return res.status(401).json({ error: 'No autenticado' });
+            if(!idVariante){
+                return res.status(400).json({ message: 'Variante inválida' });
             }
 
-            const resultado = await carritoService.agregarProductoAlCarrito(idUsuario, idVariante, cantidad);
+            const resultado = await carritoService.agregarProductoAlCarrito(req.user!.id, idVariante, req.body?.cantidad);
             res.status(200).json(resultado);
         } catch (error:any) {
             res.status(400).json({message: error.message});
@@ -45,14 +41,13 @@ export class CarritoController{
 
     async eliminarProductoAlCarrito(req:Request, res:Response){
         try {
-            const idVariante = Number(req.params.id);
-            const idUsuario = req.user?.id;
+            const idVariante = idVarianteDeRuta(req);
 
-            if (!idUsuario) {
-                return res.status(401).json({ error: 'No autenticado' });
+            if(!idVariante){
+                return res.status(400).json({ message: 'Variante inválida' });
             }
 
-            const resultado = await carritoService.eliminarProductoDelCarrito(idUsuario, idVariante);
+            const resultado = await carritoService.eliminarProductoDelCarrito(req.user!.id, idVariante);
             res.status(200).json(resultado);
         } catch (error:any) {
             res.status(400).json({message: error.message});

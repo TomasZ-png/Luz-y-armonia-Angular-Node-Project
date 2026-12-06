@@ -1,68 +1,71 @@
-<div class="full-body">
+<div class="auth">
+  <aside class="auth-marca">
+    <div class="auth-titulo">
+      <img src="assets/images/Orquidea-Negra.png" alt="" class="auth-logo">
+      <h1>Luz y Armonía</h1>
+    </div>
+    <p>Creá tu cuenta en un minuto y empezá a disfrutar de nuestras fragancias.</p>
+    <ul>
+      <li><span class="material-symbols-outlined">shopping_bag</span> Comprá con Mercado Pago</li>
+      <li><span class="material-symbols-outlined">favorite</span> Guardá tus favoritos</li>
+      <li><span class="material-symbols-outlined">package_2</span> Seguí tus pedidos</li>
+    </ul>
+  </aside>
 
-  <div class="title-container">
-    <h1 class="titles-main">Luz y Armonía</h1>
-    <p>El placer de potenciar al máximo de tus sentidos, es con nuestras fragancias...</p>
-  </div>
+  <section class="auth-form tarjeta">
+    <h2>Crear cuenta</h2>
+    <p class="texto-suave">Completá tus datos para registrarte.</p>
 
-  <div class="form-container">
-    <h2>Bienvenido!</h2>
-    <form [formGroup]="formSignUp" (ngSubmit)="signUp()">
-      <div class="group-2">
-        <div class="block">
-          <label for="name">Nombre:</label>
-          <input id="name" type="text" formControlName="nombre" placeholder="Nombre">
-          @if(isInvalid('nombre')){
-            <div>
-              <p class="error">*El nombre es obligatorio</p>
-            </div>
+    <form [formGroup]="formSignUp" (ngSubmit)="signUp()" novalidate>
+      <div class="fila">
+        <div class="campo">
+          <label for="name">Nombre</label>
+          <input id="name" type="text" formControlName="nombre" placeholder="Tu nombre" autocomplete="given-name">
+          @if (isInvalid('nombre')) {
+            <p class="mensaje-error">Ingresá tu nombre.</p>
           }
         </div>
-
-        <div class="block">
-          <label for="lastName">Apellido:</label>
-          <input id="lastName" type="text" formControlName="apellido" placeholder="Apellido">
-          @if(isInvalid('apellido')){
-            <div>
-              <p class="error">*El apellido es obligatorio</p>
-            </div>
+        <div class="campo">
+          <label for="lastName">Apellido</label>
+          <input id="lastName" type="text" formControlName="apellido" placeholder="Tu apellido" autocomplete="family-name">
+          @if (isInvalid('apellido')) {
+            <p class="mensaje-error">Ingresá tu apellido.</p>
           }
         </div>
       </div>
 
-      <label for="email">Correo:
-        @if(formSignUp.get('correo')?.touched && formSignUp.get('correo')?.invalid ){
-        @if(formSignUp.get('correo')?.errors?.['required']){
-            <span class="error">*El correo es obligatorio</span>
+      <div class="campo">
+        <label for="email">Correo electrónico</label>
+        <input id="email" type="email" formControlName="correo" placeholder="tu@correo.com" autocomplete="email">
+        @if (isInvalid('correo')) {
+          <p class="mensaje-error">
+            {{formSignUp.get('correo')?.errors?.['required'] ? 'Ingresá tu correo.' : 'El correo no tiene un formato válido.'}}
+          </p>
         }
-        @if(formSignUp.get('correo')?.errors?.['email']){
-            <span class="error">*El formato del correo es invalido</span>
-        }
-      }
-      </label>
-      <input id="email" type="email" formControlName="correo" placeholder="Correo electrónico">
-
-
-      <label for="contrasenia">Contraseña:
-        @if (formSignUp.get('password')?.touched && formSignUp.get('password')?.invalid) {
-        @if(formSignUp.get('password')?.errors?.['required']){
-            <span class="error">*La contraseña es obligatoria</span>
-        }
-        @if(formSignUp.get('password')?.errors?.['minLength']){
-            <span class="error">*La contraseña debe tener mínimo 8 caracteres, una mayuscula y un número</span>
-        }
-      }
-      <!-- <input id="contrasenia" type="password" formControlName="password" placeholder="Mínimo 8 caracteres, una mayuscula y un número"> -->
-
-    </label>
-      <div class="card flex justify-center password" >
-        <p-password placeholder="Ingrese una contraseña" [(ngModel)]="password" formControlName="password" [toggleMask]="true" autocomplete="off" />
       </div>
 
+      <div class="campo">
+        <label for="password">Contraseña</label>
+        <p-password inputId="password" placeholder="Mínimo 8 caracteres" formControlName="password"
+                    [toggleMask]="true" [feedback]="false" autocomplete="new-password" />
+        @if (isInvalid('password')) {
+          <p class="mensaje-error">
+            {{formSignUp.get('password')?.errors?.['required'] ? 'Elegí una contraseña.' : 'Tiene que tener al menos 8 caracteres.'}}
+          </p>
+        }
+      </div>
 
-      <button type="submit" [disabled]="formSignUp.invalid">Registrarse</button>
-      <p>¿Ya tenés una cuenta? <a class="register-link" [routerLink]="['/login']">Iniciar sesión</a></p>
+      @if (errorRegistro) {
+        <p class="alerta alerta-error">
+          <span class="material-symbols-outlined">error</span> {{errorRegistro}}
+        </p>
+      }
+
+      <button type="submit" class="btn btn-primario btn-bloque" [disabled]="enviando">
+        {{enviando ? 'Creando cuenta…' : 'Crear cuenta'}}
+      </button>
     </form>
-  </div>
 
+    <p class="cambio">¿Ya tenés cuenta? <a routerLink="/login">Iniciá sesión</a></p>
+  </section>
 </div>

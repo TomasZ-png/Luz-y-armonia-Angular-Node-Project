@@ -1,62 +1,87 @@
-import { Component, inject,  OnInit } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ListProductComponent } from "../../modules/products/components/list-product-component/list-product-component";
 import { BuscarComponent } from "../../modules/buscar-producto/components/buscar-component";
 import { Producto } from '../../modules/products/interface/product.interface';
 import { ProductService } from '../../api/services/productService/productService.service';
+import { LoginService } from '../../api/services/loginService/loginService.service';
+import { BannerSlider } from './banner-slider/banner-slider';
+import { environment } from '../../../environments/environment';
+
+interface Seccion {
+  titulo: string;
+  eyebrow?: string;
+  productos: Producto[];
+  tipo: 'carousel' | 'grid';
+}
+
+interface Categoria {
+  tipo: string;
+  titulo: string;
+  busqueda: string;
+  cantidad: number;
+  imagen: string | null;
+}
+
+/** Tipos de producto que se muestran como categoría, con su nombre "lindo". */
+const CATEGORIAS = [
+  { tipo: 'VELA', titulo: 'Velas', busqueda: 'vela' },
+  { tipo: 'DIFUSOR', titulo: 'Difusores', busqueda: 'difusor' },
+  { tipo: 'BODY SPLASH', titulo: 'Body splash', busqueda: 'body splash' },
+];
 
 @Component({
   selector: 'app-home-component',
-  imports: [ListProductComponent, BuscarComponent],
+  imports: [ListProductComponent, BuscarComponent, BannerSlider, RouterLink],
   templateUrl: './home-component.html',
   styleUrl: './home-component.css',
 })
 export class HomeComponent implements OnInit {
 
   private productoService = inject(ProductService);
+  private loginService = inject(LoginService);
 
-  productos: Producto[] = [];
-  velas: Producto[] = [];
-  difusores: Producto[] = [];
-  recientes: Producto[] = [];
-  admin: boolean = false;
-  secciones: any[] = [];
+  admin = false;
+  secciones: Seccion[] = [];
+  categorias: Categoria[] = [];
 
   ngOnInit(): void {
-    this.isAdmin();
+    this.admin = this.loginService.isAdmin();
 
     this.productoService.getAll().subscribe({
-      next: (res: Producto[]) => {
-        this.productos = res;
-        this.velas = res.filter(x => x.Tipo_de_productos?.tipo === 'VELA' && x.estadoProducto === 'DISPONIBLE');
-        this.difusores = res.filter(x => x.Tipo_de_productos?.tipo === 'DIFUSOR' && x.estadoProducto === 'DISPONIBLE');
-        this.recientes = res.filter(x => this.esReciente(x) && x.estadoProducto === 'DISPONIBLE');
+      next: (productos: Producto[]) => {
+        // Los agotados se muestran (con su etiqueta); los desactivados solo los ve la admin, en "Todos".
+        const visibles = productos.filter(p => p.estadoProducto !== 'INACTIVO');
+        const porTipo = (tipo: string) => visibles.filter(p => p.Tipo_de_productos?.tipo === tipo);
+
+        const novedades = [...visibles]
+          .sort((a, b) => new Date(b.fechaCreacion).getTime() - new Date(a.fechaCreacion).getTime())
+          .slice(0, 10);
+
+        this.categorias = CATEGORIAS
+          .map(c => {
+            const lista = porTipo(c.tipo);
+            const conFoto = lista.find(p => p.ImagenProducto?.length);
+            return {
+              ...c,
+              cantidad: lista.length,
+              imagen: conFoto ? environment.img_url + conFoto.ImagenProducto![0].url : null,
+            };
+          })
+          .filter(c => c.cantidad > 0);
 
         this.secciones = [
-          {titulo: 'Producto recientes', productos: this.recientes, tipo:'carousel'},
-          {titulo: 'Velas', productos: this.velas, tipo:'carousel'},
-          {titulo: 'Difusores', productos: this.difusores, tipo:'carousel'},
-          {titulo: 'Todo', productos: this.productos, tipo:'grid'},
-        ]
+          { titulo: 'Novedades', eyebrow: 'Lo último', productos: novedades, tipo: 'carousel' },
+          { titulo: 'Velas', eyebrow: 'Para iluminar', productos: porTipo('VELA'), tipo: 'carousel' },
+          { titulo: 'Difusores', eyebrow: 'Aroma todo el día', productos: porTipo('DIFUSOR'), tipo: 'carousel' },
+          { titulo: 'Body splash', eyebrow: 'Para vos', productos: porTipo('BODY SPLASH'), tipo: 'carousel' },
+        ];
+
+        if (this.admin) {
+          // La admin ve también los desactivados (en gris) para poder reactivarlos.
+          this.secciones.push({ titulo: 'Todos los productos', eyebrow: 'Administración', productos, tipo: 'grid' });
+        }
       }
-    })
+    });
   }
-
-  esReciente(producto: Producto){
-    const fechaProducto = new Date(producto.fechaCreacion);
-    const hoy = Date.now();
-
-    return (hoy - fechaProducto.getTime()) <= 7 * 24 * 60 * 60 * 1000;
-  }
-
-  isAdmin(){
-    const user = localStorage.getItem('USER');
-
-    if(user){
-      const userData = JSON.parse(user);
-      if(userData.rol === 'ADMIN'){
-        this.admin = true;
-      }
-    }
-  }
-
 }

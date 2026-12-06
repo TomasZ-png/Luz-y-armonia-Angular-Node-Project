@@ -4,26 +4,8 @@
   min-height: 100vh;
 }
 
-/* .main-container {
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: 16px;
-  flex: 1;
-  background-color: #fff7fb
-
-} */
-
+/* Cada página define su propio ancho y márgenes (clase .pagina en styles.css). */
 .main-container {
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: 16px;
   flex: 1;
-  background-color: #fff7fb;
-  width: 100%; /* AGREGAR ESTO */
-}
-
-@media (max-width: 425px) {
-  .main-container {
-    padding: 5px; /* Reducir padding en móvil */
-  }
+  width: 100%;
 }

@@ -1,38 +1,40 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
+import { ESTADO } from "../services/estados";
+
+/**
+ * Lo que se incluye al devolver un producto.
+ * Para el público se ocultan las variantes desactivadas; el admin las ve todas.
+ */
+function includeProducto(incluirInactivos: boolean) {
+    return {
+        VarianteProducto: {
+            where: incluirInactivos ? {} : { estado: { not: ESTADO.INACTIVO } },
+            include: { Aroma: true },
+            orderBy: { id: 'asc' as const }
+        },
+        Tipo_de_productos: true,
+        ImagenProducto: { orderBy: { id: 'asc' as const } }
+    } satisfies Prisma.ProductoInclude;
+}
+
+function filtroVisibles(incluirInactivos: boolean): Prisma.ProductoWhereInput {
+    return incluirInactivos ? {} : { estadoProducto: { not: ESTADO.INACTIVO } };
+}
 
 export class ProductoRepository{
 
-    async createNewProduct(data: Prisma.ProductoCreateInput){
-        return await prisma.producto.create({data})
-    }
-
-    async updateProduct(id:number, data:Prisma.ProductoUpdateInput){
-        return await prisma.producto.update({
-            data, 
-            where:{id}
-        })
-    }
-
-    async getProductById(id:number){
+    async getProductById(id:number, incluirInactivos = true){
         return await prisma.producto.findUnique({
             where: {id},
-
-            include: {
-                VarianteProducto: {
-                    include: {
-                        Aroma: true
-                    }
-                },
-                Tipo_de_productos: true,
-                ImagenProducto: true
-            }
+            include: includeProducto(incluirInactivos)
         })
     }
 
-    async buscarProductosConPalabras(palabras: string[]){
+    async buscarProductosConPalabras(palabras: string[], incluirInactivos = false){
         return await prisma.producto.findMany({
             where: {
+                ...filtroVisibles(incluirInactivos),
                 AND: palabras.map(palabra => ({
                     OR: [
                         {
@@ -44,6 +46,7 @@ export class ProductoRepository{
                         {
                             VarianteProducto: {
                                 some: {
+                                    ...(incluirInactivos ? {} : { estado: { not: ESTADO.INACTIVO } }),
                                     Aroma: {
                                         aroma: {
                                             contains: palabra,
@@ -64,88 +67,16 @@ export class ProductoRepository{
                     ]
                 }))
             },
-            include: {
-                VarianteProducto: {
-                    include: {
-                        Aroma: true
-                    }},
-                Tipo_de_productos: true,
-                ImagenProducto: true
-            }
+            include: includeProducto(incluirInactivos),
+            orderBy: { fechaCreacion: 'desc' }
         })
     }
 
-    async getProductByNameOrAromaOrProduct(valor:string){
+    async getAll(incluirInactivos = false){
         return await prisma.producto.findMany({
-            where: {
-                OR: [
-                    {
-                        nombre: {
-                            contains: valor,
-                            mode: 'insensitive'
-                        }
-                    },
-                    {
-                        VarianteProducto: {
-                            some: {
-                                Aroma: {
-                                    aroma: {
-                                        contains: valor,
-                                        mode: 'insensitive'
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    {
-                        Tipo_de_productos: {
-                            tipo: {
-                                contains: valor,
-                                mode: 'insensitive'
-                            }
-                        }
-                    }
-                ]
-            },
-
-            include: {
-                VarianteProducto: {
-                    include: {
-                        Aroma: true
-                    }},
-                Tipo_de_productos: true,
-                ImagenProducto: true
-            }
-        })
-    }
-
-    async getAll(){
-        return await prisma.producto.findMany({
-            include: {
-                VarianteProducto: {
-                    include: {
-                        Aroma: true
-                    }},
-                Tipo_de_productos: true,
-                ImagenProducto: true
-            }
+            where: filtroVisibles(incluirInactivos),
+            include: includeProducto(incluirInactivos),
+            orderBy: { fechaCreacion: 'desc' }
         });
-    }
-
-    async updateProductState(idProducto: number, estado:string){
-        return await prisma.producto.update({
-            where: {id: idProducto},
-            data: {estadoProducto: estado}
-        })
-    }
-
-    async actualizarReseniasYPuntuacion(idProducto: number, nuevaPuntuacion: number){
-        return await prisma.producto.update({
-            where: {id: idProducto},
-            data: {
-                puntuacionTotal: nuevaPuntuacion,
-                cantidadResenias: {increment: 1}
-            }
-        })
     }
 }

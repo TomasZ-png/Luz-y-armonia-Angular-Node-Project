@@ -1,24 +1,80 @@
-<div class="main-text">
-  <h1>Aromatizá e ilumina tus momentos</h1>
-  <p>El placer de potenciar al máximo de tus sentidos, es con nuestras fragancias...</p>
-</div>
+<div class="home">
 
-<div class="buscador-container">
-  <app-buscar-component [productos]="productos" ></app-buscar-component>
-</div>
+  <app-banner-slider></app-banner-slider>
 
-<div>
+  <div class="buscador">
+    <app-buscar-component></app-buscar-component>
+  </div>
 
-  @for(seccion of secciones; track $index){
-    @if(seccion.productos.length){
-      <app-list-product-component
-        [titulo]="seccion.titulo"
-        [productos]="seccion.productos"
-        [tipo]="seccion.tipo"
-        [admin]="admin"
-      ></app-list-product-component>
+  <!-- Categorías: la foto es la del primer producto de cada tipo -->
+  @if (categorias.length) {
+    <section class="seccion">
+      <span class="eyebrow">Explorá</span>
+      <h2 class="seccion-titulo">Nuestras categorías</h2>
+      <div class="categorias">
+        @for (categoria of categorias; track categoria.tipo) {
+          <a class="categoria" [routerLink]="['/buscar', categoria.busqueda]">
+            @if (categoria.imagen) {
+              <img [src]="categoria.imagen" [alt]="categoria.titulo" loading="lazy">
+            }
+            <div class="categoria-texto">
+              <h3>{{categoria.titulo}}</h3>
+              <span>{{categoria.cantidad}} {{categoria.cantidad === 1 ? 'producto' : 'productos'}}
+                <span class="material-symbols-outlined">arrow_forward</span>
+              </span>
+            </div>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  <div id="productos"></div>
+  @for (seccion of secciones; track seccion.titulo) {
+    @if (seccion.productos.length) {
+      <section class="seccion">
+        @if (seccion.eyebrow) {
+          <span class="eyebrow">{{seccion.eyebrow}}</span>
+        }
+        <app-list-product-component
+          [titulo]="seccion.titulo"
+          [productos]="seccion.productos"
+          [tipo]="seccion.tipo"
+          [admin]="admin"
+        ></app-list-product-component>
+      </section>
     }
   }
+
+  <!-- Por qué elegirnos -->
+  <section class="beneficios">
+    <div class="beneficio">
+      <span class="material-symbols-outlined">volunteer_activism</span>
+      <div>
+        <h3>Hecho a mano</h3>
+        <p>Cada pieza se elabora con dedicación, en pequeñas tandas.</p>
+      </div>
+    </div>
+    <div class="beneficio">
+      <span class="material-symbols-outlined">eco</span>
+      <div>
+        <h3>Ingredientes nobles</h3>
+        <p>Ceras vegetales y fragancias seleccionadas.</p>
+      </div>
+    </div>
+    <div class="beneficio">
+      <span class="material-symbols-outlined">local_shipping</span>
+      <div>
+        <h3>Envío gratis</h3>
+        <p>En compras mayores a $50.000.</p>
+      </div>
+    </div>
+    <div class="beneficio">
+      <span class="material-symbols-outlined">credit_card</span>
+      <div>
+        <h3>Pagá como quieras</h3>
+        <p>Tarjeta, débito o efectivo con Mercado Pago.</p>
+      </div>
+    </div>
+  </section>
 </div>
-
-

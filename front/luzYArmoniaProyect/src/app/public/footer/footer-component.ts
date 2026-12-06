@@ -1,34 +1,19 @@
-import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-footer-component',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './footer-component.html',
   styleUrl: './footer-component.css',
 })
 export class FooterComponent {
 
-  private router = inject(Router);
+  anio = new Date().getFullYear();
 
-  goToInstagram() {
-    window.open('https://www.instagram.com/luz_.y._armonia/', '_blank');
-  }
-
-  goToWhatsApp() {
-    window.open('https://wa.me/1121931336', '_blank');
-  }
-
-  goToFacebook() {
-    window.open('https://www.facebook.com/mariela.nadin', '_blank');
-  }
-
-  goToAboutUs() {
-    this.router.navigate(['/informacion/sobre-nosotros']);
-  }
-
-  goToPreguntas() {
-    this.router.navigate(['/informacion/preguntas-frecuentes']);
-  }
+  instagram = 'https://www.instagram.com/luz_.y._armonia/';
+  // wa.me necesita el número en formato internacional: 54 (Argentina) + 9 (celular) + número sin el 15.
+  whatsapp = 'https://wa.me/5491121931336';
+  facebook = 'https://www.facebook.com/mariela.nadin';
 
 }

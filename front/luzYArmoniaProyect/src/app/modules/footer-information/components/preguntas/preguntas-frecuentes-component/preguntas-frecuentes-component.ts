@@ -1,34 +1,47 @@
 import { Component } from '@angular/core';
-import { content } from '@primeng/themes/aura/accordion';
-import { AccordionModule } from 'primeng/accordion';
+import { RouterLink } from '@angular/router';
 
+interface Pregunta {
+  titulo: string;
+  respuesta: string;
+}
 
 @Component({
   selector: 'app-preguntas-frecuentes-component',
-  imports: [AccordionModule],
+  imports: [RouterLink],
   templateUrl: './preguntas-frecuentes-component.html',
   styleUrl: './preguntas-frecuentes-component.css',
   standalone: true,
 })
 export class PreguntasFrecuentesComponent {
 
-  tabs: any[] = [
+  /** Índice de la pregunta abierta (solo una a la vez). */
+  abierta: number | null = 0;
+
+  preguntas: Pregunta[] = [
     {
-      title: '¿Cómo puedo realizar una compra?',
-      content: 'Para realizar una compra, simplemente navega por nuestro catálogo de productos, elige comprar si te gusto, y luego de visualizar el resumen de compra, pagando con Mercado Pago tu compra será un exito!. Tambien podes añadir productos a tu carrito y comprar todo junto de la misma manera!.'
+      titulo: '¿Cómo hago una compra?',
+      respuesta: 'Elegí el producto y el aroma que te gusten y tocá "Comprar ahora", o agregalos a tu carrito para comprar varios juntos. En el resumen de la compra pagás con Mercado Pago y listo.'
     },
     {
-      title: '¿Cuáles son los métodos de pago disponibles?',
-      content: 'Aceptamos pagos a través de Mercado Pago, lo que te permite utilizar tarjetas de crédito, débito y otros métodos de pago disponibles en la plataforma.'
+      titulo: '¿Qué medios de pago aceptan?',
+      respuesta: 'Todos los de Mercado Pago: tarjetas de crédito y débito, dinero en cuenta y efectivo en puntos de pago.'
     },
     {
-      title: '¿Cuánto tiempo tarda el envío?',
-      content: 'El tiempo de envío puede variar según tu ubicación y el método de envío seleccionado. Por lo general, los pedidos se procesan y envían dentro de 1 a 3 días hábiles.'
+      titulo: '¿Cuánto tarda el envío?',
+      respuesta: 'Depende de tu ubicación y del tipo de envío. En general, preparamos y despachamos los pedidos dentro de 1 a 3 días hábiles.'
     },
     {
-      title: 'Tipos de envío',
-      content: 'Ofrecemos diferentes opciones de envio para la comodidad del cliente. Ofrecemos envio a domicilio mediante correo, punto de encuentro en las ferias proximas que realizaremos, y punto de encuentro o retirando en nuestro local.'
-    }
+      titulo: '¿Qué tipos de envío hay?',
+      respuesta: 'Envío a domicilio por correo, retiro en nuestro local o punto de encuentro en las ferias en las que participamos. El envío es gratis en compras mayores a $50.000.'
+    },
+    {
+      titulo: '¿Cómo cuido mi vela para que dure más?',
+      respuesta: 'La primera vez dejala encendida hasta que toda la superficie se derrita (1 a 2 horas), así no hace "túnel". Cortá la mecha a 5 mm antes de cada uso y no la dejes prendida más de 4 horas seguidas.'
+    },
   ];
 
+  alternar(indice: number){
+    this.abierta = this.abierta === indice ? null : indice;
+  }
 }

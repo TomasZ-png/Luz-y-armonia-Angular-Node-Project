@@ -1,11 +1,10 @@
-/* Importá esto una vez en tu proyecto si no lo tenés ya */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap');
 
 .favoritos-page {
-  padding: 48px 64px;
-  background: #fdf2f6;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
   min-height: 60vh;
-  font-family: 'Poppins', sans-serif;
 }
 
 .favoritos-header {
@@ -16,16 +15,16 @@
 }
 
 .favoritos-header h2 {
-  font-family: 'Playfair Display', serif;
-  font-size: 30px;
-  color: #2f2430;
+  font-family: var(--fuente-titulos);
+  font-size: clamp(26px, 3vw, 32px);
+  color: var(--texto);
   margin: 0;
 }
 
 .favoritos-header .contador {
   font-size: 13px;
-  color: #b5567f;
-  background: #f8dbe7;
+  color: var(--rosa-fuerte);
+  background: var(--rosa-suave);
   padding: 4px 12px;
   border-radius: 20px;
   font-weight: 500;
@@ -40,7 +39,7 @@
 .producto-card {
   position: relative;
   background: #ffffff;
-  border: 1px solid #f3c6d9;
+  border: 1px solid var(--arena-borde);
   border-radius: 18px;
   overflow: hidden;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
@@ -48,7 +47,7 @@
 
 .producto-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 12px 28px rgba(181, 86, 127, 0.18);
+  box-shadow: 0 12px 28px rgba(110, 79, 63, 0.14);
 }
 
 .product-section {
@@ -60,7 +59,7 @@
   width: 100%;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  background: #f8dbe7;
+  background: var(--rosa-suave);
 }
 
 .imagen-wrapper img {
@@ -95,16 +94,16 @@
 }
 
 .titles-main {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--fuente-titulos);
   font-size: 18px;
-  color: #2f2430;
+  color: var(--texto);
   margin: 0 0 6px;
 }
 
 .precio-unitario {
   font-size: 15px;
   font-weight: 600;
-  color: #b5567f;
+  color: var(--rosa-fuerte);
   margin: 0;
 }
 
@@ -134,12 +133,12 @@
 }
 
 .eliminar-btn:hover {
-  background: #f3c6d9;
+  background: var(--arena-borde);
 }
 
 .eliminar-btn .material-symbols-outlined {
   font-size: 18px;
-  color: #b5567f;
+  color: var(--rosa-fuerte);
 }
 
 /* Estado vacío */
@@ -151,20 +150,20 @@
 
 .empty-icon {
   font-size: 48px;
-  color: #f3c6d9;
+  color: var(--arena-borde);
   margin-bottom: 12px;
 }
 
 .empty-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--fuente-titulos);
   font-size: 20px;
-  color: #2f2430;
+  color: var(--texto);
   margin: 0 0 6px;
 }
 
 .empty-subtitle {
   font-size: 14px;
-  color: #9b8b96;
+  color: var(--texto-suave);
   margin: 0;
 }
 

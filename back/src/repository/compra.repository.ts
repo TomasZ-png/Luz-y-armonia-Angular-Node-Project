@@ -1,105 +1,84 @@
-import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
-import productoRouter from "../routes/productoRouter/producto.routes";
 
-export class CompraRepository {
-
-    async createCompra(idUsuario:number) {
-        return await prisma.compra.create({
-            data:{idUsuario}
-        })
-    }
-
-    async getCompraById(compraId: number){
-        const compra = await prisma.compra.findUnique({
-            where:{id: compraId},
-            include: {
-                Producto_Compra: {
-                    include: {
-                        VarianteProducto: {
-                            include: {
-                                Producto: {
-                                    include: {
-                                        ImagenProducto: true,
-                                        Aroma: true,
-                                        Tipo_de_productos: true
-                                    }
-                                }
-                            }
+const includeItems = {
+    Producto_Compra: {
+        orderBy: { id: 'asc' as const },
+        include: {
+            VarianteProducto: {
+                include: {
+                    Aroma: true,
+                    Producto: {
+                        include: {
+                            ImagenProducto: { orderBy: { id: 'asc' as const } },
+                            Tipo_de_productos: true
                         }
                     }
                 }
             }
-        })
-
-        if(!compra) return null;
-
-        return {
-            id: compra.id,
-            idUsuario: compra.idUsuario,
-            fecha: compra.fecha,
-            total: compra.total,
-            estado: compra.estado,
-            paymentId: compra.paymentId,
-            productos: compra.Producto_Compra.map(pc => ({
-                id: pc.id,
-                cantidad: pc.cantidad,
-                producto: pc.VarianteProducto
-            }))
         }
+    }
+};
+
+type CompraConItems = NonNullable<Awaited<ReturnType<typeof buscarCompra>>>;
+
+function buscarCompra(compraId: number){
+    return prisma.compra.findUnique({
+        where: { id: compraId },
+        include: includeItems
+    });
+}
+
+/** Forma que consume el front: cada item trae el producto (con imágenes) y la variante (aroma y precio). */
+function mapearCompra(compra: CompraConItems){
+    return {
+        id: compra.id,
+        idUsuario: compra.idUsuario,
+        fecha: compra.fecha,
+        total: compra.total,
+        estado: compra.estado,
+        paymentId: compra.paymentId,
+        productos: compra.Producto_Compra.map(pc => ({
+            id: pc.id,
+            cantidad: pc.cantidad,
+            idVariante: pc.idVariante,
+            producto: pc.VarianteProducto.Producto,
+            variante: {
+                id: pc.VarianteProducto.id,
+                precio: pc.VarianteProducto.precio,
+                Aroma: pc.VarianteProducto.Aroma
+            }
+        }))
+    };
+}
+
+export class CompraRepository {
+
+    async getCompraById(compraId: number){
+        const compra = await buscarCompra(compraId);
+        return compra ? mapearCompra(compra) : null;
     }
 
     async getAllByUser(idUsuario:number){
         const compras = await prisma.compra.findMany({
             where: {idUsuario},
-            include: {
-                Producto_Compra: {
-                    include: {
-                        VarianteProducto: {
-                            include: {
-                                Producto: {
-                                    include: {
-                                        ImagenProducto: true,
-                                        Aroma: true,
-                                        Tipo_de_productos: true
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        })
+            orderBy: { fecha: 'desc' },
+            include: includeItems
+        });
 
-        return compras.map(compra => ({
-            id: compra.id,
-            fecha: compra.fecha,
-            total: compra.total,
-            estado: compra.estado,
-            paymentId: compra.paymentId,
-            productos: compra.Producto_Compra.map(pc => ({
-                id: pc.id,
-                cantidad: pc.cantidad,
-                variante: pc.VarianteProducto
-            }))
-        }))
+        return compras.map(mapearCompra);
     }
 
-    async crearProductoCompra(idVariante:number, cantidad:number, idCompra:number){
-        return await prisma.producto_Compra.create({
-            data:{idVariante, cantidad, idCompra}
-        })
-    }
-
-    async actualizarTotal(idCompra:number, total:number){
-        return await prisma.compra.update({
+    /** Pasa a EXPIRADA las compras sin pagar de más de 24 h (una sola consulta). */
+    async expirarComprasViejas(idUsuario?: number){
+        const hace24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        return await prisma.compra.updateMany({
             where: {
-                id: idCompra
+                ...(idUsuario ? { idUsuario } : {}),
+                estado: { in: ['CREADA', 'PENDIENTE_PAGO'] },
+                fecha: { lt: hace24h }
             },
-            data: {
-                total
-            }
-        })
+            data: { estado: 'EXPIRADA' }
+        });
     }
 
     async actualizarEstadoCompra(idCompra: number, estado: string){
@@ -121,7 +100,8 @@ export class CompraRepository {
             include: {
                 VarianteProducto: {
                     include: {
-                        Producto: true
+                        Producto: true,
+                        Aroma: true
                     }
                 }
             }

@@ -9,6 +9,7 @@ import compraRouter from "./compra/compra.routes";
 import mercadoPagoRouter from "./pagoRouter/pago.routes";
 import webhookRouter from "./webhookRouter/webhook.routes";
 import reseniaRouter from "./resenia/resenia.routes";
+import bannerRouter from "./bannerRouter/banner.routes";
 
 export class AppRoutes{
 
@@ -25,6 +26,7 @@ export class AppRoutes{
         router.use('/pagos', mercadoPagoRouter)
         router.use('/webhook', webhookRouter)
         router.use('/resenia', reseniaRouter)
+        router.use("/banner", bannerRouter)
 
         return router;
     }

@@ -1,58 +1,82 @@
-import { Component, inject, Input, OnInit, signal } from '@angular/core';
-import { ProductService } from '../../../../api/services/productService/productService.service';
+import { AfterViewInit, Component, ElementRef, HostListener, inject, Input, OnChanges, ViewChild } from '@angular/core';
 import { Producto } from '../../interface/product.interface';
+import { Variante } from '../../interface/variante.interface';
 import { CommonModule } from '@angular/common';
-import { ButtonModule, Button } from 'primeng/button';
 import { Router } from '@angular/router';
 import { environment } from '../../../../../environments/environment';
-import { ConfirmDialogModule, ConfirmDialog } from 'primeng/confirmdialog';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { Toast, ToastModule } from "primeng/toast";
-import { CarritoService } from '../../../../api/services/carritoService/carritoService.service';
-import { CarouselModule } from 'primeng/carousel';
-import { TagModule } from 'primeng/tag';
 
 @Component({
   selector: 'app-list-product-component',
-  imports: [CommonModule, Button, ToastModule, ConfirmDialog, CarouselModule, TagModule, ButtonModule],
+  imports: [CommonModule],
   templateUrl: './list-product-component.html',
   styleUrl: './list-product-component.css',
-  providers: [ConfirmationService, MessageService],
   standalone: true
 })
 
-export class ListProductComponent implements OnInit{
+export class ListProductComponent implements AfterViewInit, OnChanges {
     router = inject(Router);
     backImageUrl = environment.img_url
-    exito: boolean = false;
-    private confirmationService = inject(ConfirmationService);
-    private messageService = inject(MessageService);
-    private productService = inject(ProductService);
-    responsiveOptions: any[] | undefined;
 
     @Input() titulo: string = '';
     @Input() productos: Producto[] = [];
     @Input() tipo: 'carousel' | 'grid' = 'grid';
     @Input() admin: boolean = false;
+    /** Texto buscado: si coincide con un aroma, el producto se abre con ese aroma ya elegido. */
+    @Input() busqueda: string = '';
 
-  ngOnInit(){
-    this.responsiveOptions = [
-            {
-                breakpoint: '1300px',
-                numVisible: 3,
-                numScroll: 1
-            },
-            {
-                breakpoint: '690px',
-                numVisible: 2,
-                numScroll: 1
-            },
+  /*
+   * Slider propio: es un scroll horizontal nativo con scroll-snap.
+   * En el celular se desliza con el dedo; en escritorio se usan las flechas.
+   */
+  @ViewChild('pista') pista?: ElementRef<HTMLElement>;
+  puedeIrAtras = false;
+  puedeIrAdelante = false;
 
-        ];
+  ngAfterViewInit(): void {
+    this.programarChequeo();
   }
 
-  verProducto(id:number | undefined){
-    this.router.navigate([`/producto/${id}`]);
+  ngOnChanges(): void {
+    this.programarChequeo();
+  }
+
+  @HostListener('window:resize')
+  programarChequeo(): void {
+    // Se mide después de que el navegador dibuja las tarjetas.
+    setTimeout(() => this.actualizarFlechas());
+  }
+
+  actualizarFlechas(): void {
+    const el = this.pista?.nativeElement;
+    if (!el) return;
+    this.puedeIrAtras = el.scrollLeft > 4;
+    this.puedeIrAdelante = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+  }
+
+  /** Avanza o retrocede casi una pantalla de tarjetas. */
+  mover(direccion: 1 | -1): void {
+    const el = this.pista?.nativeElement;
+    if (!el) return;
+    const tarjeta = el.querySelector<HTMLElement>('.slide');
+    const paso = tarjeta ? tarjeta.offsetWidth + 20 : el.clientWidth;
+    const cuantas = Math.max(1, Math.floor(el.clientWidth / paso));
+    el.scrollBy({ left: direccion * paso * cuantas, behavior: 'smooth' });
+  }
+
+  private variantesActivas(producto: Producto): Variante[] {
+    return (producto.VarianteProducto ?? []).filter(v => v.estado !== 'INACTIVO');
+  }
+
+  verProducto(producto: Producto){
+    const termino = this.busqueda.trim().toLowerCase();
+    const coincidencia = termino
+      ? this.variantesActivas(producto).find(v => v.Aroma?.aroma.toLowerCase().includes(termino))
+      : undefined;
+
+    this.router.navigate(
+      [`/producto/${producto.id}`],
+      coincidencia ? { queryParams: { aroma: coincidencia.idAroma } } : {}
+    );
   }
 
   redirectToUpdate(id:number | null | undefined){
@@ -65,45 +89,20 @@ export class ListProductComponent implements OnInit{
     'assets/no-image.png';
   }
 
-  activarMensajeAlertaDelete(producto:Producto){
-    this.confirmationService.confirm({
-      message: `¿Estas seguro de querer eliminar el producto: "<strong>${producto.nombre}</strong>"?`,
-      header: 'Confirmar eliminación',
-      icon: 'pi pi-exclamation-circle',
-      acceptLabel: 'Eliminar',
-      rejectLabel: 'Cancelar',
-      acceptButtonStyleClass:'p-button-danger',
-      rejectButtonStyleClass:'p-button-secondary',
-
-      accept: () => {
-        this.eliminarProducto(producto.id);
-      }
-    })
+  /** Precio más bajo entre los aromas (cada aroma puede tener su propio precio). */
+  precioDesde(producto: Producto): number | null {
+    const precios = this.variantesActivas(producto).map(v => v.precio);
+    return precios.length ? Math.min(...precios) : null;
   }
 
-  eliminarProducto(id:number | undefined){
-    if(!id) return;
-
-    this.productService.deleteProduct(id).subscribe({
-      next: () => {
-
-        this.exito = true;
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Exito',
-          detail: 'Producto eliminado exitosamente'
-        })
-
-      },
-      error: () => {
-        this.messageService.add({
-        severity: 'error',
-        summary: 'Error',
-        detail: 'No se pudo eliminar el producto'
-      });
-      }
-    })
+  tienePreciosDistintos(producto: Producto): boolean {
+    return new Set(this.variantesActivas(producto).map(v => v.precio)).size > 1;
   }
+
+  aromas(producto: Producto): string {
+    const nombres = this.variantesActivas(producto).map(v => v.Aroma?.aroma).filter(Boolean);
+    if(nombres.length <= 2) return nombres.join(' · ');
+    return `${nombres.length} aromas`;
+  }
+
 }
-
-

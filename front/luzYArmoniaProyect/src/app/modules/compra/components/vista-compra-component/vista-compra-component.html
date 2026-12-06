@@ -1,95 +1,99 @@
-<div class="total">
-  <div>
-    <h2>Finalizar Compra</h2>
-    <div class="total-container">
-      <div class="compra-details">
-        <div class="compra-info">
-          <div class="idPedido-fecha" style="display: flex; flex-direction: column;">
-            <h3 style="font-size: 25px; color: rgb(80, 51, 34);">
-              Pedido #{{compra.id}}</h3>
-            <p class="chiquito-gris fecha">
-              <span class="material-symbols-outlined" style="font-size: 20px;">
-                calendar_month
-              </span>{{formatearFecha(compra.fecha)}}
-            </p>
-          </div>
-        </div>
-        <hr class="linea-separadora">
-        <div class="status-container">
-          @if(compra.estado !== 'CREADA'){
-            <p class="status" [style.color]="color">
-              <span class="material-symbols-outlined">
-                {{icono}}
-              </span>
-              {{texto}}
-            </p>
-          }
-        </div>
-        <h3>Productos del pedido</h3>
-        <div class="productos-container">
-          @for(producto of compra.productos; track producto.idProducto){
-            <div class="producto-container">
-              <div class="product-section">
-                <img [src]="getPrimerImagen(producto.producto!)" alt="imagen">
-                <div class="data-container">
-                  <h3 class="titles-main">{{producto.producto?.nombre}}</h3>
-                  <p class="chiquito-gris">Cantidad: {{producto.cantidad}}</p>
-                  <p class="precio-unitario">${{producto.producto?.precio}}</p>
-                </div>
-              </div>
+<section class="pagina">
+  <a routerLink="/compra" class="volver">
+    <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+    Mis compras
+  </a>
+
+  @if (compra) {
+    <header class="cabecera">
+      <div>
+        <h1 class="pagina-titulo">Pedido #{{ compra.id }}</h1>
+        <p class="fecha texto-suave">
+          <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+          {{ formatearFecha(compra.fecha) }}
+        </p>
+      </div>
+      <span class="chip estado" [class]="clase">
+        <span class="material-symbols-outlined" aria-hidden="true">{{ icono }}</span>
+        {{ texto }}
+      </span>
+    </header>
+
+    <div class="grilla" [class.sin-pago]="!pagoPendiente">
+      <div class="detalle">
+        <article class="tarjeta bloque">
+          <h2>Productos del pedido</h2>
+          <ul class="productos">
+            @for (item of compra.productos; track item.id) {
+              <li>
+                <button type="button" class="producto" (click)="redirectToVistaProducto(item.producto!)">
+                  <img [src]="getPrimerImagen(item.producto!)" [alt]="item.producto?.nombre ?? 'Producto'">
+                  <span class="producto-datos">
+                    <strong>{{ item.producto?.nombre }}</strong>
+                    @if (item.variante?.Aroma) {
+                      <small class="texto-suave">Aroma: {{ item.variante?.Aroma?.aroma }}</small>
+                    }
+                  </span>
+                  <span class="cantidad chip chip-arena">x{{ item.cantidad }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+          @if (!pagoPendiente) {
+            <div class="total-fila">
+              <span>Total</span>
+              <strong>${{ compra.total }}</strong>
             </div>
           }
-        </div>
-        <div class="envio-container">
-          <div class="title-envio" style="display: flex; align-items: center; gap: 5px;">
-            <span class="material-icons">
-              local_shipping
-            </span>
-            <h4>Información de envío</h4>
-          </div>
-          <p><strong>Dirección</strong>:</p>
-          <p><strong>Tiempo estimado</strong>: 5-10 días hábiles</p>
-          <p><strong>Envío</strong>: Gratis a partir de $50000</p>
-        </div>
+        </article>
 
+        <article class="tarjeta bloque envio">
+          <h2>
+            <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
+            Información de envío
+          </h2>
+          <dl>
+            <div><dt>Tiempo estimado</dt><dd>5 a 10 días hábiles</dd></div>
+            <div><dt>Envío</dt><dd>Gratis a partir de $50.000</dd></div>
+          </dl>
+        </article>
       </div>
-      @if(pagoPendiente){
-        <div class="payment-container">
-          <h3 class="title-pay titles-main">Resumen de pago</h3>
-          <table class="chiquito-gris table-resumen-info">
-            <tr>
-              <td>Subtotal({{compra.productos!.length}} {{compra.productos!.length > 1 ? 'productos' : 'producto'}})</td>
-              <td>${{compra.total}}</td>
-            </tr>
-            <tr>
-              <td>Envío</td>
-              <td>Gratis</td>
-            </tr>
-            <tr>
-              <td>Descuentos</td>
-              <td>-$0 </td>
-            </tr>
-          </table>
-          <hr class="linea-separadora">
-          <div class="total-text">
-            <p class="title">Total a pagar:</p>
-            <p class="total-price">${{compra.total}}</p>
+
+      @if (pagoPendiente) {
+        <aside class="tarjeta bloque pago">
+          <h2>Resumen de pago</h2>
+          <dl class="resumen">
+            <div>
+              <dt>Subtotal ({{ compra.productos?.length }} {{ (compra.productos?.length ?? 0) > 1 ? 'productos' : 'producto' }})</dt>
+              <dd>${{ compra.total }}</dd>
+            </div>
+            <div><dt>Envío</dt><dd class="gratis">Gratis</dd></div>
+          </dl>
+          <div class="total-fila">
+            <span>Total a pagar</span>
+            <strong>${{ compra.total }}</strong>
           </div>
-          <div class="payment-methods-container">
-            <h4>Método de pago:</h4>
-              <div class="metodo-pago-container">
-                <div style="display: flex;">
-                  <img src="assets/images/mercado-pago-logo.png" alt="mercado-Pago-Imagen">
-                  <p>Mercado Pago</p>
-                </div>
-                  <span class="material-icons">
-                    check_circle
-                  </span>
-              </div>
+
+          <p class="etiqueta">Método de pago</p>
+          <div class="metodo">
+            <img src="assets/images/mercado-pago-logo.png" alt="">
+            <span>Mercado Pago</span>
+            <span class="material-symbols-outlined check" aria-hidden="true">check_circle</span>
           </div>
-          <button (click)="pagar()">Pagar ahora</button>
-        </div>
+
+          @if (errorPago) {
+            <p class="alerta alerta-error">{{ errorPago }}</p>
+          }
+
+          <button type="button" class="btn btn-primario btn-bloque pagar" (click)="pagar()" [disabled]="pagando">
+            <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+            {{ pagando ? 'Redirigiendo…' : 'Pagar ahora' }}
+          </button>
+          <p class="seguro texto-suave">Vas a completar el pago en Mercado Pago de forma segura.</p>
+        </aside>
       }
     </div>
-  </div>
-</div>
+  } @else {
+    <p class="cargando texto-suave">Cargando pedido…</p>
+  }
+</section>

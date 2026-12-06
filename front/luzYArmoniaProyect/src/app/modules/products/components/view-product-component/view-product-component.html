@@ -2,232 +2,292 @@
 <p-confirmDialog></p-confirmDialog>
 
 @if (productoSeleccionado) {
-<div class="total-container">
-  <div class="product-view-container">
-    <div class="imagenes-container">
-      <div class="image-preview">
-        <p-image
-        class="imagen-seleccionada"
-        [src]="img_url + imagenSeleccionada?.url"
-        [alt]="'imagen ' + imagenSeleccionada?.id"
-        [preview]="true"
-        max-width="600px"
-        width="100%"
-        [imageStyle]="{'width': '100%', 'height': '100%', 'object-fit': 'contain'}"
-        >
-      </p-image>
-    </div>
-    <div class="card-imagenes">
-      @for (img of imagenesProducto; track img.id) {
-        <img [src]="img_url + img.url" alt="imagen" (mouseover)="mostrarImagenSeleccionada(img.id)">
+<div class="pagina">
+
+  <nav class="migas" aria-label="Estás en">
+    <a routerLink="/home">Inicio</a>
+    <span>/</span>
+    @if (productoSeleccionado.Tipo_de_productos?.tipo) {
+      <a [routerLink]="['/buscar', productoSeleccionado.Tipo_de_productos!.tipo.toLowerCase()]">
+        {{productoSeleccionado.Tipo_de_productos!.tipo | titlecase}}
+      </a>
+      <span>/</span>
+    }
+    <span class="actual">{{productoSeleccionado.nombre}}</span>
+  </nav>
+
+  @if (productoSeleccionado.estadoProducto === 'INACTIVO') {
+    <p class="alerta alerta-aviso">
+      <span class="material-symbols-outlined">visibility_off</span>
+      Este producto está desactivado: los clientes no lo ven ni lo pueden comprar.
+    </p>
+  }
+
+  <div class="producto">
+    <!-- ---------- Galería ---------- -->
+    <div class="galeria">
+      <div class="galeria-principal">
+        @if (imagenSeleccionada) {
+          <p-image
+            [src]="img_url + imagenSeleccionada.url"
+            [alt]="productoSeleccionado.nombre"
+            [preview]="true"
+            width="100%"
+            [imageStyle]="{'width': '100%', 'height': '100%', 'object-fit': 'cover'}"
+          ></p-image>
+        } @else {
+          <span class="material-symbols-outlined sin-foto">image</span>
+        }
+        @if (productoSeleccionado.premium) {
+          <span class="chip chip-dorado premium">
+            <span class="material-symbols-outlined">crown</span> Premium
+          </span>
+        }
+      </div>
+      @if (imagenesProducto.length > 1) {
+        <div class="miniaturas">
+          @for (img of imagenesProducto; track img.id) {
+            <button type="button" class="miniatura" [class.activa]="img.id === imagenSeleccionada?.id"
+                    (click)="mostrarImagenSeleccionada(img.id)" (mouseover)="mostrarImagenSeleccionada(img.id)"
+                    aria-label="Ver foto">
+              <img [src]="img_url + img.url" alt="">
+            </button>
+          }
+        </div>
       }
     </div>
+
+    <!-- ---------- Datos y compra ---------- -->
+    <div class="datos">
+      <h1 class="nombre">{{productoSeleccionado.nombre}}</h1>
+      <p class="mini">{{productoSeleccionado.miniDescripcion}}</p>
+
+      <a class="resumen-estrellas" href="#resenias">
+        <p-rating [(ngModel)]="puntuacionPromedio" [readonly]="true" />
+        @if (comentarios.length) {
+          <span>{{puntuacionPromedio}} · {{comentarios.length}} {{comentarios.length === 1 ? 'reseña' : 'reseñas'}}</span>
+        } @else {
+          <span>Todavía sin reseñas</span>
+        }
+      </a>
+
+      <div class="precio-bloque">
+        @if (varianteSeleccionada) {
+          <p class="precio">${{varianteSeleccionada.precio}}</p>
+        } @else if (precioDesde !== null) {
+          <p class="precio">Desde ${{precioDesde}}</p>
+        }
+        <p class="envio">
+          <span class="material-symbols-outlined">local_shipping</span>
+          Envío gratis en compras mayores a $50.000
+        </p>
+      </div>
+
+      <!-- Selector de aroma: cada aroma es una variante con su propio precio y stock -->
+      @if (variantesDelProducto.length) {
+        <div class="aromas">
+          <p class="etiqueta">
+            Aroma: <strong>{{varianteSeleccionada?.Aroma?.aroma | titlecase}}</strong>
+          </p>
+          <div class="aromas-opciones" role="radiogroup" aria-label="Elegí un aroma">
+            @for (variante of variantesDelProducto; track variante.id) {
+              <button
+                type="button"
+                role="radio"
+                class="aroma-chip"
+                [class.seleccionado]="variante.id === varianteSeleccionada?.id"
+                [class.agotado]="variante.stock <= 0"
+                [class.inactivo]="variante.estado === 'INACTIVO'"
+                [attr.aria-checked]="variante.id === varianteSeleccionada?.id"
+                (click)="seleccionarVariante(variante)"
+              >
+                {{variante.Aroma?.aroma | titlecase}}
+                @if (variante.estado === 'INACTIVO') {
+                  <small>desactivado</small>
+                } @else if (variante.stock <= 0) {
+                  <small>agotado</small>
+                } @else if (hayPreciosDistintos) {
+                  <small>${{variante.precio}}</small>
+                }
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (varianteSeleccionada) {
+        <p class="stock" [style.color]="colorState">
+          <span class="material-symbols-outlined">{{iconState}}</span>
+          {{messageState}}
+          @if (!sinStock) {
+            · {{varianteSeleccionada.stock}} {{varianteSeleccionada.stock === 1 ? 'unidad disponible' : 'unidades disponibles'}}
+          }
+        </p>
+      }
+
+      @if (!isAdmin()) {
+        @if (!sinStock) {
+          <div class="compra">
+            <div class="cantidad" aria-label="Cantidad">
+              <button type="button" (click)="disminuirCantidad()" [disabled]="cantidadSeleccionada <= 1" aria-label="Menos">−</button>
+              <input
+                type="number"
+                min="1"
+                [max]="varianteSeleccionada?.stock ?? 1"
+                [(ngModel)]="cantidadSeleccionada"
+                aria-label="Cantidad"
+              />
+              <button type="button" (click)="aumentarCantidad()" aria-label="Más">+</button>
+            </div>
+            <button type="button" (click)="agregarProductoAlCarrito()" [disabled]="procesando" class="btn btn-secundario agregar">
+              <span class="material-symbols-outlined">add_shopping_cart</span>
+              Agregar al carrito
+            </button>
+            <button type="button" (click)="agregarAFavoritos(productoSeleccionado.id!)"
+                    class="btn btn-suave btn-icono favorito" [class.activo]="favorito"
+                    [attr.aria-label]="favorito ? 'Quitar de favoritos' : 'Agregar a favoritos'"
+                    [title]="favorito ? 'Quitar de favoritos' : 'Agregar a favoritos'">
+              <span class="material-icons">{{favorito ? 'favorite' : 'favorite_border'}}</span>
+            </button>
+          </div>
+          <button type="button" (click)="comprarProducto()" [disabled]="procesando" class="btn btn-primario btn-bloque comprar">
+            Comprar ahora
+          </button>
+        } @else {
+          <p class="alerta alerta-info">
+            <span class="material-symbols-outlined">info</span>
+            Este aroma no tiene stock por ahora. Probá con otro aroma.
+          </p>
+          <button type="button" (click)="agregarAFavoritos(productoSeleccionado.id!)" class="btn btn-suave">
+            <span class="material-icons">{{favorito ? 'favorite' : 'favorite_border'}}</span>
+            {{favorito ? 'En tus favoritos' : 'Guardar en favoritos'}}
+          </button>
+        }
+      } @else {
+        <div class="admin tarjeta">
+          <p class="etiqueta">Administración</p>
+          <div class="admin-botones">
+            <button type="button" class="btn btn-secundario" (click)="redirectToUpdate(productoSeleccionado.id)">
+              <span class="material-symbols-outlined">edit</span> Editar
+            </button>
+            @if (productoSeleccionado.estadoProducto === 'INACTIVO') {
+              <button type="button" class="btn btn-primario" (click)="cambiarEstadoProducto()">
+                <span class="material-symbols-outlined">visibility</span> Reactivar producto
+              </button>
+            } @else {
+              <button type="button" class="btn btn-peligro" (click)="cambiarEstadoProducto()">
+                <span class="material-symbols-outlined">visibility_off</span> Desactivar producto
+              </button>
+            }
+            @if (varianteSeleccionada) {
+              <button type="button" class="btn btn-suave" (click)="cambiarEstadoVariante()">
+                <span class="material-symbols-outlined">{{varianteSeleccionada.estado === 'INACTIVO' ? 'visibility' : 'visibility_off'}}</span>
+                {{varianteSeleccionada.estado === 'INACTIVO' ? 'Reactivar' : 'Desactivar'}} aroma {{varianteSeleccionada.Aroma?.aroma | titlecase}}
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <ul class="sellos">
+        <li><span class="material-symbols-outlined">eco</span> Ingredientes naturales</li>
+        <li><span class="material-symbols-outlined">volunteer_activism</span> Hecho a mano</li>
+        <li><span class="material-symbols-outlined">credit_card</span> Pagás con Mercado Pago</li>
+      </ul>
     </div>
-    <div class="product-data">
-      <div class="date-premium-container">
-        @if (productoSeleccionado.premium) {
-          <p class="premium"><span class="material-symbols-outlined">
-            crown</span>
-            Premium
+  </div>
+
+  <!-- ---------- Descripción y ficha ---------- -->
+  <section class="detalle">
+    <div>
+      <h2>Descripción</h2>
+      <p class="descripcion">{{productoSeleccionado.descripcion}}</p>
+    </div>
+    <dl class="ficha tarjeta">
+      @if (productoSeleccionado.mililitros != null) {
+        <div><dt>Contenido</dt><dd>{{productoSeleccionado.mililitros}} ml</dd></div>
+      }
+      @if (productoSeleccionado.alto != null && productoSeleccionado.ancho != null) {
+        <div><dt>Tamaño</dt><dd>{{productoSeleccionado.alto}} × {{productoSeleccionado.ancho}} cm</dd></div>
+      }
+      <div><dt>Duración</dt><dd>{{productoSeleccionado.duracion}}</dd></div>
+      <div><dt>Material</dt><dd>{{productoSeleccionado.material}}</dd></div>
+      <div><dt>Aromas</dt><dd>{{variantesDelProducto.length}}</dd></div>
+    </dl>
+  </section>
+
+  <!-- ---------- Reseñas ---------- -->
+  <section class="resenias" id="resenias">
+    <h2>Reseñas</h2>
+
+    <div class="resenias-grilla">
+      <aside class="resumen tarjeta">
+        <p class="promedio">{{comentarios.length ? puntuacionPromedio : '–'}}</p>
+        <p-rating [(ngModel)]="puntuacionPromedio" [readonly]="true" />
+        <p class="texto-suave">{{comentarios.length}} {{comentarios.length === 1 ? 'reseña' : 'reseñas'}}</p>
+        <div class="barras">
+          @for (fila of distribucion; track fila.estrellas) {
+            <div class="barra">
+              <span>{{fila.estrellas}}★</span>
+              <div class="barra-fondo"><div class="barra-relleno" [style.width.%]="fila.porcentaje"></div></div>
+              <span class="texto-suave">{{fila.cantidad}}</span>
+            </div>
+          }
+        </div>
+      </aside>
+
+      <div class="resenias-lista">
+        @if (isLogged() && !yaPuntuado && !isAdmin()) {
+          <div class="escribir tarjeta">
+            <h3>¿Qué te pareció?</h3>
+            <div class="elegir-estrellas">
+              <p-rating [(ngModel)]="calificacion" />
+              <span class="texto-suave">
+                {{['Elegí de 1 a 5 estrellas', 'No me gustó', 'Regular', 'Está bien', 'Me gustó', '¡Me encantó!'][calificacion]}}
+              </span>
+            </div>
+            <div class="campo">
+              <label for="comentario">Tu comentario <span class="texto-suave">(opcional)</span></label>
+              <textarea [(ngModel)]="comentario" id="comentario" maxlength="1000" rows="3"
+                        placeholder="Contanos sobre el aroma, la duración, el envío…"></textarea>
+            </div>
+            <button type="button" class="btn btn-primario" (click)="comentar()" [disabled]="calificacion < 1">
+              Publicar reseña
+            </button>
+          </div>
+        } @else if (!isLogged()) {
+          <p class="alerta alerta-info">
+            <span class="material-symbols-outlined">rate_review</span>
+            <span><a routerLink="/login">Iniciá sesión</a> para dejar tu reseña.</span>
           </p>
         }
-        <div class="puntuacion-fecha">
-          <p class="date">{{formatearFecha(productoSeleccionado.fechaCreacion)}}</p>
-          <div class="puntuacion">
-            <p-rating [(ngModel)]="puntuacionPromedio" [readonly]="true" />
-            <p>({{puntuacionPromedio}})</p>
-          </div>
-        </div>
-      </div>
-      <div>
-        <div class="title-section">
-          <div class="title-premium">
-            <h2 class="titles-main">{{productoSeleccionado.nombre}}</h2>
-            <p>{{productoSeleccionado.miniDescripcion}}</p>
-          </div>
-        </div>
-        <div class="price-section">
-          <div>
-            <p class="price">${{productoSeleccionado.precio}}</p>
-            <p class="envio">Precio por unidad • Envío gratis en compras mayores a $50.000</p>
-          </div>
-        </div>
-        <div class="stock-section" [style.color]="colorState">
-          <span class="material-symbols-outlined">
-            {{iconState}}
-          </span>
-          <p>{{messageState}} - {{productoSeleccionado.stock}} {{productoSeleccionado.stock === 1 ? 'unidad disponible' : 'unidades disponibles'}}</p>
-        </div>
 
-      </div>
-      <div class="secondary-section">
-        @if(!isAdmin()){
-          <label for="quantity">Cantidad:</label>
-          <div class="quantity-section">
-            <button class="btn-qnty-less" (click)="disminuirCantidad()">-</button>
-            <input
-              id="quantity"
-              type="number"
-              min="1"
-              [max]="productoSeleccionado.stock"
-              [(ngModel)]="cantidadSeleccionada"
-            />
-            <button class="btn-qnty-plus" (click)="aumentarCantidad()">+</button>
-
-          </div>
-          <div class="buttons-section">
-            @if(!sinStock){
-              <button (click)="comprarProducto(productoSeleccionado.id!)" class="buy-button">Comprar ahora</button>
-              <button (click)="agregarProductoAlCarrito(productoSeleccionado.id!)" class="cart-button">
-                <span class="material-symbols-outlined">add_shopping_cart</span>
-                Agregar al carrito
-              </button>
-              @if (!isAdmin()) {
-
-            <span
-            (click)="agregarAFavoritos(productoSeleccionado.id!)"
-            class="favorite material-icons"
-            [class.filled]="favorito"
-            >
-                favorite
-            </span>
-
-          }
-            } @else {
-              <p class="sinStock"> <span class="material-symbols-outlined">
-                info
-              </span>El producto actualmente no cuenta con stock disponible.</p>
-            }
-          </div>
-        } @else {
-          <div class="admin-section">
-            <p-button (onClick)="redirectToUpdate(productoSeleccionado.id)" icon="pi pi-pencil" severity="warn" />
-            <p-button (onClick)="activarMensajeAlertaDelete(productoSeleccionado)" icon="pi pi-trash" severity="danger" />
-          </div>
-        }
-      </div>
-      <div>
-
-        <hr class="line">
-        <h3>Descripción</h3>
-        <p class="descripcion">{{productoSeleccionado.descripcion}}</p>
-        <table class="table-info">
-          <tr>
-            @if (productoSeleccionado.mililitros!=null) {
-              <td>
-                <p class="info-title">Contenido neto:</p>
-              </td>
-              <td>
-                <p class="info-descripcion">{{productoSeleccionado.mililitros}} mililitros</p>
-              </td>
-            }
-            @if (productoSeleccionado.alto != null && productoSeleccionado.ancho != null) {
-              <td>
-                <p class="info-title">Tamaño: </p>
-              </td>
-              <td>
-                <p class="info-descripcion">Alto: {{productoSeleccionado.alto}}cm | Ancho: {{productoSeleccionado.ancho}}cm</p>
-              </td>
-            }
-          </tr>
-          <tr>
-            <td>
-              <p class="info-title">Duración: </p>
-            </td>
-            <td>
-              <p class=".info-descripcion">{{productoSeleccionado.duracion}}</p>
-            </td>
-          </tr>
-          <!-- <tr>
-            <td>
-              <p class="info-title">Aroma: </p>
-            </td>
-            <td class="info-descripcion">{{productoSeleccionado.aromas.aroma}}</td>
-          </tr> -->
-          <tr>
-            <td>
-              <p class="info-title">Material: </p>
-            </td>
-            <td class="info-descripcion">{{productoSeleccionado.material}}</td>
-          </tr>
-        </table>
-      </div>
-      <div class="icons-product">
-        <div class="icon-product">
-          <span class="material-icons">
-            local_florist
-          </span>
-          <p>100% Natural sin toxicos</p>
-        </div>
-        <div class="icon-product">
-          <span class="material-icons">
-          volunteer_activism
-          </span>
-          <p>Hechos a mano con amor</p>
-        </div>
-        <div class="icon-product">
-          <span class="material-icons">
-            sentiment_satisfied_alt
-          </span>
-          <p>Bienestar asegurado</p>
-        </div>
-      </div>
-    </div>
-  </div>
-<hr>
-  <!-- <div class="about-container">
-    <h2>Acerca del producto</h2>
-    <div>
-      <h4>Descripción:</h4>
-      <p class="descripcion">{{productoSeleccionado.descripcion}}</p>
-      @if (productoSeleccionado.mililitros!=null) {
-        <h4>Contenido neto:</h4>
-        <p>Mililitros: {{productoSeleccionado.mililitros}}</p>
-        }
-        @if (productoSeleccionado.alto != null && productoSeleccionado.ancho != null) {
-          <h4>Tamaño:</h4>
-          <p>Alto: {{productoSeleccionado.alto}}cm</p>
-          <p>Ancho: {{productoSeleccionado.ancho}}cm</p>
-        }
-    </div>
-  </div> -->
-  <div class="comentarios-section">
-    <div>
-      <h3>Comentarios:</h3>
-    </div>
-    @if(!yaPuntuado && !isAdmin() && !sinStock){
-      <div class="total-comentar-section">
-        <div class="comentar-section">
-          <label for="comentario">Calificar:</label>
-          <div class="card flex justify-center">
-            <p-rating  [(ngModel)]="calificacion" />
-          </div>
-          <div class="comentar">
-            <input [(ngModel)]="comentario" id="comentario" type="text" placeholder="Deja tu comentario...">
-            <button (click)="comentar()">Comentar</button>
-          </div>
-        </div>
-      </div>
-    }
-    <div class="comentarios">
-      @for(comentario of comentarios; track comentario.id){
-        @if (comentario.comentario.length > 0) {
-            <div class="comentario">
-            <div class="nombre-comentario">
-              <p>{{comentario.Usuario.nombre}} {{comentario.Usuario.apellido}}</p>
-              <p-rating
-                [(ngModel)]="comentario.calificacion"
-                [readonly]="true"
-              />
-              <p class="fecha">{{formatearFecha(comentario.fecha)}}</p>
+        @for (resenia of comentarios; track resenia.id) {
+          <article class="resenia">
+            <span class="avatar">{{inicial(resenia.Usuario.nombre)}}</span>
+            <div class="resenia-cuerpo">
+              <div class="resenia-cabecera">
+                <strong>{{resenia.Usuario.nombre}} {{resenia.Usuario.apellido}}</strong>
+                <span class="texto-suave">{{formatearFecha(resenia.fecha)}}</span>
+              </div>
+              <p-rating [ngModel]="resenia.calificacion" [readonly]="true" />
+              @if (resenia.comentario) {
+                <p>{{resenia.comentario}}</p>
+              }
             </div>
-            <p>{{comentario.comentario}}</p>
-          </div>
-          }
-      }
+          </article>
+        } @empty {
+          <p class="texto-suave sin-resenias">Este producto todavía no tiene reseñas. ¡Podés ser la primera persona en opinar!</p>
+        }
+      </div>
     </div>
-  </div>
+  </section>
 </div>
-} @else {
-  <p>El producto no existe</p>
+} @else if (!cargando) {
+  <div class="pagina pagina-angosta no-existe">
+    <span class="material-symbols-outlined">search_off</span>
+    <h1 class="pagina-titulo">Este producto no existe</h1>
+    <p class="pagina-subtitulo">Puede que ya no esté disponible.</p>
+    <a class="btn btn-primario" routerLink="/home">Volver a la tienda</a>
+  </div>
 }

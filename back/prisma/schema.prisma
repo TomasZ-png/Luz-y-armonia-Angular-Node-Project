@@ -152,3 +152,37 @@ model Banner {
   activo        Boolean  @default(true)
   fechaCreacion DateTime @default(now()) @db.Timestamp(6)
 }
+
+/// Ferias donde se puede encontrar a Luz y Armonía. Las carga la administradora.
+model Feria {
+  id              Int          @id @default(autoincrement())
+  nombre          String       @db.VarChar(100)
+  descripcion     String?      @db.VarChar(500)
+  direccion       String       @db.VarChar(200)
+  localidad       String?      @db.VarChar(100)
+  /// Texto libre, por ejemplo "Sábados y domingos"
+  diasHabituales  String?      @db.VarChar(120)
+  /// Texto libre, por ejemplo "10 a 19 h"
+  horario         String?      @db.VarChar(60)
+  latitud         Float
+  longitud        Float
+  instagram       String?      @db.VarChar(255)
+  /// Sitio web o red social de la feria (solo http/https)
+  enlace          String?      @db.VarChar(255)
+  activo          Boolean      @default(true)
+  fechaCreacion   DateTime     @default(now()) @db.Timestamp(6)
+  fechas          FechaFeria[]
+}
+
+/// Próximas fechas de una feria.
+model FechaFeria {
+  id       Int      @id @default(autoincrement())
+  idFeria  Int
+  fecha    DateTime @db.Date
+  /// Si ese día el horario es distinto al habitual
+  horario  String?  @db.VarChar(60)
+  nota     String?  @db.VarChar(120)
+  Feria    Feria    @relation(fields: [idFeria], references: [id], onDelete: Cascade)
+
+  @@index([idFeria, fecha])
+}

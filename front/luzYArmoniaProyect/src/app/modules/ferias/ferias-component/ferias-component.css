@@ -1,0 +1,340 @@
+.cabecera {
+  max-width: 640px;
+  margin-bottom: 32px;
+}
+
+.ferias-grilla {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+/* ---------- Lista ---------- */
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--arena-borde) transparent;
+}
+
+.feria {
+  background: #fff;
+  border: 2px solid transparent;
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra);
+  padding: 16px 18px;
+  scroll-margin: 12px;
+  transition: border-color var(--transicion), box-shadow var(--transicion);
+}
+
+.feria:hover {
+  box-shadow: var(--sombra-hover);
+}
+
+.feria.activa {
+  border-color: var(--rosa);
+}
+
+.feria-cabecera {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.feria-pin {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--rosa-suave);
+  color: var(--rosa-fuerte);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transicion), color var(--transicion);
+}
+
+.feria.activa .feria-pin {
+  background: var(--rosa-fuerte);
+  color: #fff;
+}
+
+.feria-titulos {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.feria-titulos strong {
+  font-family: var(--fuente-titulos);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.feria-titulos small {
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.ver-mapa {
+  color: var(--caramelo);
+  font-size: 22px;
+}
+
+.habitual {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--cacao);
+}
+
+.habitual .material-symbols-outlined {
+  font-size: 18px;
+  color: var(--caramelo);
+}
+
+.proximas {
+  margin-top: 12px;
+}
+
+.proximas .etiqueta {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--caramelo);
+}
+
+.fechas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fecha {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--radio-chico);
+  background: var(--crema);
+  border: 1px solid var(--arena-borde);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: capitalize;
+  line-height: 1.2;
+}
+
+.fecha small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--texto-suave);
+  text-transform: none;
+}
+
+.fecha.hoy {
+  background: var(--rosa-fuerte);
+  border-color: var(--rosa-fuerte);
+  color: #fff;
+}
+
+.fecha.hoy small {
+  color: #FBE4EA;
+}
+
+.fecha.mas {
+  justify-content: center;
+  color: var(--texto-suave);
+}
+
+.sin-fechas {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* ---------- Detalle de la feria elegida ---------- */
+.detalle {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--arena-borde);
+  animation: aparecer 0.25s ease;
+}
+
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+.descripcion {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--cacao);
+  white-space: pre-line;
+}
+
+.nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.nota .material-symbols-outlined {
+  font-size: 17px;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.acciones .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.redes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 14px;
+}
+
+.redes a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--rosa-fuerte);
+  text-decoration: none;
+}
+
+.redes a:hover {
+  text-decoration: underline;
+}
+
+.redes .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* ---------- Mapa ---------- */
+.zona-mapa {
+  position: sticky;
+  top: 84px;
+  scroll-margin-top: 76px;
+}
+
+.mapa {
+  height: calc(100dvh - 140px);
+  min-height: 420px;
+  max-height: 720px;
+  border-radius: var(--radio-grande);
+  box-shadow: var(--sombra);
+}
+
+.ayuda-mapa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+
+.ayuda-mapa .material-symbols-outlined {
+  font-size: 16px;
+}
+
+/* ---------- Estados ---------- */
+.vacio {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 40px 28px;
+  text-align: center;
+}
+
+.vacio > .material-symbols-outlined {
+  font-size: 48px;
+  color: var(--caramelo);
+}
+
+.vacio h2 {
+  font-size: 24px;
+  margin: 8px 0;
+}
+
+.vacio p {
+  margin: 0 0 20px;
+}
+
+.esqueleto {
+  height: 150px;
+  border-radius: var(--radio-grande);
+  background: var(--arena);
+  animation: brillo 1.4s ease-in-out infinite;
+}
+
+.esqueleto-mapa {
+  height: 480px;
+}
+
+@keyframes brillo {
+  50% { opacity: 0.55; }
+}
+
+/* ---------- Celular / tablet: mapa arriba, lista abajo ---------- */
+@media (max-width: 900px) {
+  .ferias-grilla {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .zona-mapa {
+    position: static;
+    order: -1;
+  }
+
+  .mapa {
+    height: 340px;
+    min-height: 0;
+  }
+
+  .lista {
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+  }
+
+  .esqueleto-mapa {
+    order: -1;
+    height: 340px;
+  }
+}

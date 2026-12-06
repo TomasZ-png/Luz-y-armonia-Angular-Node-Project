@@ -89,6 +89,58 @@
   transform: translateX(4px);
 }
 
+/* ---------- Aviso de ferias ---------- */
+.ferias-aviso {
+  margin-top: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 36px 40px;
+  border-radius: var(--radio-grande);
+  background:
+    radial-gradient(circle at 90% 20%, rgba(255, 255, 255, 0.6), transparent 45%),
+    linear-gradient(120deg, var(--rosa-suave), var(--rosa-pastel));
+}
+
+.ferias-aviso h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  margin: 0 0 8px;
+}
+
+.ferias-aviso p {
+  margin: 0 0 20px;
+  color: var(--cacao);
+  max-width: 520px;
+}
+
+.ferias-aviso-icono {
+  flex-shrink: 0;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--rosa-fuerte);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ferias-aviso-icono .material-symbols-outlined {
+  font-size: 56px;
+}
+
+@media (max-width: 600px) {
+  .ferias-aviso {
+    margin-top: 44px;
+    padding: 26px 22px;
+  }
+
+  .ferias-aviso-icono {
+    display: none;
+  }
+}
+
 /* ---------- Beneficios ---------- */
 .beneficios {
   margin-top: 64px;

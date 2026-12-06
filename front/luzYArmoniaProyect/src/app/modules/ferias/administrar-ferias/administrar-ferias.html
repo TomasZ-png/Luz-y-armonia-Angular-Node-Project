@@ -1,0 +1,258 @@
+<p-toast position="top-right"></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<section class="pagina">
+  <header class="cabecera">
+    <div>
+      <p class="eyebrow">Panel de administración</p>
+      <h1 class="pagina-titulo">Ferias</h1>
+      <p class="pagina-subtitulo">Cargá las ferias donde van a estar y sus próximas fechas. Se muestran en
+        <a routerLink="/ferias">Dónde encontrarnos</a>.</p>
+    </div>
+    @if (!formularioAbierto) {
+      <button type="button" class="btn btn-primario" (click)="nueva()">
+        <span class="material-symbols-outlined" aria-hidden="true">add</span>
+        Nueva feria
+      </button>
+    }
+  </header>
+
+  <!-- ============ Formulario de feria ============ -->
+  @if (formularioAbierto) {
+    <form id="form-feria" class="tarjeta formulario" (ngSubmit)="guardar()" novalidate>
+      <div class="formulario-cabecera">
+        <h2>{{ editando ? 'Editar feria' : 'Nueva feria' }}</h2>
+        <button type="button" class="btn-icono cerrar" (click)="cerrarFormulario()" aria-label="Cerrar formulario">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="formulario-grilla">
+        <div class="formulario-datos">
+          <div class="campo">
+            <label for="f-nombre">Nombre de la feria *</label>
+            <input id="f-nombre" name="nombre" [(ngModel)]="datos.nombre" maxlength="100" placeholder="Ej: Feria de Plaza Francia">
+          </div>
+
+          <div class="fila">
+            <div class="campo">
+              <label for="f-dias">Días que van</label>
+              <input id="f-dias" name="dias" [(ngModel)]="datos.diasHabituales" maxlength="120" placeholder="Ej: Sábados y domingos">
+            </div>
+            <div class="campo">
+              <label for="f-horario">Horario</label>
+              <input id="f-horario" name="horario" [(ngModel)]="datos.horario" maxlength="60" placeholder="Ej: 11 a 19 h">
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="f-desc">Descripción</label>
+            <textarea id="f-desc" name="descripcion" [(ngModel)]="datos.descripcion" maxlength="500" rows="3"
+                      placeholder="Contá cómo es la feria, en qué puesto están, etc."></textarea>
+          </div>
+
+          <div class="fila">
+            <div class="campo">
+              <label for="f-ig">Instagram de la feria</label>
+              <input id="f-ig" name="instagram" [(ngModel)]="datos.instagram" maxlength="255" placeholder="&#64;feria o link">
+            </div>
+            <div class="campo">
+              <label for="f-web">Web u otra red</label>
+              <input id="f-web" name="enlace" [(ngModel)]="datos.enlace" maxlength="255" placeholder="https://…">
+            </div>
+          </div>
+        </div>
+
+        <div class="formulario-ubicacion">
+          <div class="fila">
+            <div class="campo">
+              <label for="f-dir">Dirección *</label>
+              <input id="f-dir" name="direccion" [(ngModel)]="datos.direccion" maxlength="200" placeholder="Ej: Av. Pueyrredón 2000"
+                     (keydown.enter)="$event.preventDefault(); buscarDireccion()">
+            </div>
+            <div class="campo">
+              <label for="f-loc">Localidad</label>
+              <input id="f-loc" name="localidad" [(ngModel)]="datos.localidad" maxlength="100" placeholder="Ej: Recoleta, CABA"
+                     (keydown.enter)="$event.preventDefault(); buscarDireccion()">
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-suave buscar" (click)="buscarDireccion()" [disabled]="buscandoDireccion">
+            <span class="material-symbols-outlined" aria-hidden="true">travel_explore</span>
+            {{ buscandoDireccion ? 'Buscando…' : 'Buscar dirección en el mapa' }}
+          </button>
+
+          @if (resultados.length) {
+            <ul class="resultados" aria-label="Resultados de la búsqueda">
+              @for (resultado of resultados; track resultado.lat + resultado.lon) {
+                <li>
+                  <button type="button" (click)="usarResultado(resultado)">
+                    <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+                    {{ resultado.display_name }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          @if (avisoBusqueda) {
+            <p class="aviso-busqueda texto-suave">{{ avisoBusqueda }}</p>
+          }
+
+          <app-mapa class="mapa-editable" [editable]="true" [ubicacion]="ubicacion" (ubicacionCambio)="cambiarUbicacion($event)"></app-mapa>
+          <p class="ayuda texto-suave">
+            <span class="material-symbols-outlined" aria-hidden="true">touch_app</span>
+            @if (ubicacion) {
+              Ubicación marcada. Podés arrastrar el pin para ajustarla.
+            } @else {
+              Buscá la dirección o tocá el mapa para marcar dónde está la feria.
+            }
+          </p>
+        </div>
+      </div>
+
+      @if (error) {
+        <p class="alerta alerta-error">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          {{ error }}
+        </p>
+      }
+
+      <div class="formulario-acciones">
+        <button type="button" class="btn btn-secundario" (click)="cerrarFormulario()">Cancelar</button>
+        <button type="submit" class="btn btn-primario" [disabled]="guardando">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ editando ? 'save' : 'add' }}</span>
+          {{ guardando ? 'Guardando…' : (editando ? 'Guardar cambios' : 'Crear feria') }}
+        </button>
+      </div>
+    </form>
+  }
+
+  <!-- ============ Lista de ferias ============ -->
+  @if (cargando) {
+    <p class="texto-suave">Cargando ferias…</p>
+  } @else if (!ferias.length) {
+    @if (!formularioAbierto) {
+      <div class="vacio tarjeta">
+        <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+        <h2>Todavía no cargaste ferias</h2>
+        <p class="texto-suave">Agregá la primera para que tus clientes sepan dónde encontrarte.</p>
+        <button type="button" class="btn btn-primario" (click)="nueva()">Agregar feria</button>
+      </div>
+    }
+  } @else {
+    <div class="lista">
+      @for (feria of ferias; track feria.id) {
+        <article class="tarjeta feria" [class.pausada]="!feria.activo">
+          <div class="feria-cabecera">
+            <div class="feria-titulos">
+              <div class="feria-nombre">
+                <h2>{{ feria.nombre }}</h2>
+                @if (feria.activo) {
+                  <span class="chip chip-exito">Visible</span>
+                } @else {
+                  <span class="chip chip-arena">Pausada</span>
+                }
+              </div>
+              <p class="texto-suave">
+                {{ feria.direccion }}{{ feria.localidad ? ', ' + feria.localidad : '' }}
+                @if (feria.diasHabituales || feria.horario) {
+                  · {{ feria.diasHabituales }} {{ feria.horario }}
+                }
+              </p>
+            </div>
+            <div class="feria-botones">
+              <button type="button" class="btn btn-suave btn-chico" (click)="editar(feria)">
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span> Editar
+              </button>
+              <button type="button" class="btn btn-suave btn-chico" (click)="cambiarEstado(feria)">
+                <span class="material-symbols-outlined" aria-hidden="true">{{ feria.activo ? 'pause' : 'play_arrow' }}</span>
+                {{ feria.activo ? 'Pausar' : 'Mostrar' }}
+              </button>
+              <button type="button" class="btn-icono eliminar" (click)="eliminar(feria)" [attr.aria-label]="'Eliminar ' + feria.nombre">
+                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Fechas -->
+          <div class="fechas-bloque">
+            <div class="fechas-titulo">
+              <h3>Próximas fechas</h3>
+              @if (!formFechas[feria.id]) {
+                <button type="button" class="btn btn-primario btn-chico" (click)="abrirFecha(feria)">
+                  <span class="material-symbols-outlined" aria-hidden="true">event</span> Cargar fecha
+                </button>
+              }
+            </div>
+
+            @if (proximas(feria).length) {
+              <ul class="fechas">
+                @for (fecha of proximas(feria); track fecha.id) {
+                  <li class="fecha" [class.editando]="formFechas[feria.id]?.editando?.id === fecha.id">
+                    <span class="fecha-texto">
+                      <strong>{{ fechaLarga(fecha.fecha) }}</strong>
+                      @if (fecha.horario || fecha.nota) {
+                        <small>{{ fecha.horario }}{{ fecha.horario && fecha.nota ? ' · ' : '' }}{{ fecha.nota }}</small>
+                      }
+                    </span>
+                    <button type="button" class="mini" (click)="abrirFecha(feria, fecha)" [attr.aria-label]="'Editar fecha ' + fechaLarga(fecha.fecha)">
+                      <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                    </button>
+                    <button type="button" class="mini peligro" (click)="eliminarFecha(feria, fecha)" [attr.aria-label]="'Borrar fecha ' + fechaLarga(fecha.fecha)">
+                      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            } @else if (!formFechas[feria.id]) {
+              <p class="sin-fechas texto-suave">Sin fechas cargadas. En la tienda dice "Pronto anunciamos nuevas fechas".</p>
+            }
+
+            @if (formFechas[feria.id]; as form) {
+              <form class="form-fecha" (ngSubmit)="guardarFecha(feria)" novalidate>
+                <div class="campo">
+                  <label [for]="'fecha-' + feria.id">Día</label>
+                  <input type="date" [id]="'fecha-' + feria.id" name="fecha" [(ngModel)]="form.fecha" [min]="form.editando ? '' : hoy">
+                </div>
+                <div class="campo">
+                  <label [for]="'hor-' + feria.id">Horario (si cambia)</label>
+                  <input [id]="'hor-' + feria.id" name="horario" [(ngModel)]="form.horario" maxlength="60" [placeholder]="feria.horario || 'Ej: 11 a 19 h'">
+                </div>
+                <div class="campo campo-nota">
+                  <label [for]="'nota-' + feria.id">Nota</label>
+                  <input [id]="'nota-' + feria.id" name="nota" [(ngModel)]="form.nota" maxlength="120" placeholder="Ej: Edición navideña">
+                </div>
+                <div class="form-fecha-botones">
+                  <button type="submit" class="btn btn-primario btn-chico" [disabled]="form.guardando">
+                    {{ form.editando ? 'Guardar' : 'Agregar' }}
+                  </button>
+                  <button type="button" class="btn btn-secundario btn-chico" (click)="cerrarFecha(feria)">Listo</button>
+                </div>
+                @if (form.error) {
+                  <p class="mensaje-error">{{ form.error }}</p>
+                }
+              </form>
+            }
+
+            @if (pasadas(feria).length) {
+              <details class="pasadas">
+                <summary>{{ pasadas(feria).length }} {{ pasadas(feria).length === 1 ? 'fecha pasada' : 'fechas pasadas' }} (no se muestran en la tienda)</summary>
+                <ul class="fechas">
+                  @for (fecha of pasadas(feria); track fecha.id) {
+                    <li class="fecha pasada">
+                      <span class="fecha-texto"><strong>{{ fechaLarga(fecha.fecha) }}</strong></span>
+                      <button type="button" class="mini peligro" (click)="eliminarFecha(feria, fecha)" [attr.aria-label]="'Borrar fecha ' + fechaLarga(fecha.fecha)">
+                        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+                <button type="button" class="btn btn-suave btn-chico" (click)="limpiarPasadas(feria)">Borrar fechas pasadas</button>
+              </details>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

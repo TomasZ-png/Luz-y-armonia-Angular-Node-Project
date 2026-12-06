@@ -46,6 +46,35 @@
     }
   }
 
+  <!-- Aviso de ferias -->
+  @if (proximaFeria; as feria) {
+    <section class="ferias-aviso">
+      <div class="ferias-aviso-texto">
+        <span class="eyebrow">Ferias</span>
+        <h2>Vení a conocernos en persona</h2>
+        @if (feria.fechas.length) {
+          <p>
+            Próxima feria: <strong>{{ feria.nombre }}</strong>,
+            @if (esHoy(feria.fechas[0].fecha)) {
+              <strong>¡hoy!</strong>
+            } @else {
+              el {{ fechaLarga(feria.fechas[0].fecha) }}.
+            }
+          </p>
+        } @else {
+          <p>Nos encontrás en {{ cantidadFerias === 1 ? feria.nombre : cantidadFerias + ' ferias' }}. Mirá dónde y cuándo.</p>
+        }
+        <a class="btn btn-primario" routerLink="/ferias" [queryParams]="{ feria: feria.id }">
+          <span class="material-symbols-outlined" aria-hidden="true">map</span>
+          Ver ferias y mapa
+        </a>
+      </div>
+      <div class="ferias-aviso-icono" aria-hidden="true">
+        <span class="material-symbols-outlined">storefront</span>
+      </div>
+    </section>
+  }
+
   <!-- Por qué elegirnos -->
   <section class="beneficios">
     <div class="beneficio">

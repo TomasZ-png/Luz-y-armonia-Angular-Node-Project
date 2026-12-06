@@ -262,3 +262,56 @@
     flex-wrap: wrap;
   }
 }
+
+/* Selector de cantidad */
+.cantidad-control {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--arena-borde);
+  border-radius: 999px;
+  background: var(--crema);
+  overflow: hidden;
+}
+.cantidad-btn {
+  width: 34px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--rosa-fuerte);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.cantidad-btn:hover:not(:disabled) { background: var(--rosa-claro); }
+.cantidad-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.cantidad-btn .material-symbols-outlined { font-size: 18px; }
+.cantidad-input {
+  width: 38px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font: inherit;
+  font-weight: 600;
+  color: var(--texto);
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.cantidad-input::-webkit-outer-spin-button,
+.cantidad-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cantidad-input:focus { outline: 2px solid var(--rosa); outline-offset: -2px; border-radius: 6px; }
+.subtotal {
+  flex-shrink: 0;
+  min-width: 80px;
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  color: var(--texto);
+}
+@media (max-width: 600px) {
+  .producto-row .product-section { flex: 1 1 100%; }
+  .cantidad-control { margin-right: auto; }
+  .subtotal { min-width: 0; }
+}

@@ -1,0 +1,135 @@
+<section class="pagina">
+  <header class="cabecera">
+    <p class="eyebrow">Ferias y eventos</p>
+    <h1 class="pagina-titulo">Mirá dónde nos podés encontrar</h1>
+    <p class="pagina-subtitulo">
+      Vení a conocer nuestras velas, difusores y aromas en persona. Elegí una feria para verla en el mapa.
+    </p>
+  </header>
+
+  @if (cargando) {
+    <div class="ferias-grilla">
+      <div class="lista">
+        <div class="esqueleto"></div>
+        <div class="esqueleto"></div>
+      </div>
+      <div class="esqueleto esqueleto-mapa"></div>
+    </div>
+  } @else if (error) {
+    <p class="alerta alerta-error">No pudimos cargar las ferias. Probá de nuevo en un rato.</p>
+  } @else if (!ferias.length) {
+    <div class="vacio tarjeta">
+      <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+      <h2>Pronto anunciamos nuevas ferias</h2>
+      <p class="texto-suave">Seguinos en Instagram para enterarte de las próximas fechas.</p>
+      <a class="btn btn-primario" [href]="instagramTienda" target="_blank" rel="noopener">
+        <i class="pi pi-instagram" aria-hidden="true"></i> Ver Instagram
+      </a>
+    </div>
+  } @else {
+    <div class="ferias-grilla">
+      <!-- Lista de ferias -->
+      <ul class="lista" aria-label="Ferias">
+        @for (feria of ferias; track feria.id) {
+          <li>
+            <article class="feria" [id]="'feria-' + feria.id" [class.activa]="seleccionada === feria.id">
+              <button type="button" class="feria-cabecera" (click)="elegir(feria)"
+                      [attr.aria-expanded]="seleccionada === feria.id"
+                      [attr.aria-label]="'Ver ' + feria.nombre + ' en el mapa'">
+                <span class="feria-pin" aria-hidden="true">
+                  <span class="material-symbols-outlined">location_on</span>
+                </span>
+                <span class="feria-titulos">
+                  <strong>{{ feria.nombre }}</strong>
+                  <small>{{ ubicacion(feria) }}</small>
+                </span>
+                <span class="material-symbols-outlined ver-mapa" aria-hidden="true">map</span>
+              </button>
+
+              @if (feria.diasHabituales || feria.horario) {
+                <p class="habitual">
+                  <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                  {{ feria.diasHabituales }}{{ feria.diasHabituales && feria.horario ? ' · ' : '' }}{{ feria.horario }}
+                </p>
+              }
+
+              <div class="proximas">
+                <p class="etiqueta">Próximas fechas</p>
+                @if (feria.fechas.length) {
+                  <ul class="fechas">
+                    @for (fecha of feria.fechas.slice(0, 6); track fecha.id) {
+                      <li class="fecha" [class.hoy]="esHoy(fecha.fecha)" [title]="fecha.nota ?? ''">
+                        @if (esHoy(fecha.fecha)) {
+                          <span class="hoy-texto">¡Hoy!</span>
+                        } @else {
+                          {{ fechaCorta(fecha.fecha) }}
+                        }
+                        @if (fecha.horario) {
+                          <small>{{ fecha.horario }}</small>
+                        }
+                      </li>
+                    }
+                    @if (feria.fechas.length > 6) {
+                      <li class="fecha mas">+{{ feria.fechas.length - 6 }}</li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="sin-fechas texto-suave">Pronto anunciamos nuevas fechas.</p>
+                }
+              </div>
+
+              @if (seleccionada === feria.id) {
+                <div class="detalle">
+                  @if (feria.descripcion) {
+                    <p class="descripcion">{{ feria.descripcion }}</p>
+                  }
+                  @for (fecha of feria.fechas; track fecha.id) {
+                    @if (fecha.nota) {
+                      <p class="nota texto-suave">
+                        <span class="material-symbols-outlined" aria-hidden="true">info</span>
+                        {{ fechaCorta(fecha.fecha) }}: {{ fecha.nota }}
+                      </p>
+                    }
+                  }
+                  <div class="acciones">
+                    <a class="btn btn-primario" [href]="urlComoLlegar(feria)" target="_blank" rel="noopener">
+                      <span class="material-symbols-outlined" aria-hidden="true">directions</span>
+                      Cómo llegar
+                    </a>
+                    <a class="btn btn-secundario" [href]="urlGoogleMaps(feria)" target="_blank" rel="noopener">
+                      <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+                      Ver en Google Maps
+                    </a>
+                  </div>
+                  @if (feria.instagram || feria.enlace) {
+                    <div class="redes">
+                      @if (feria.instagram) {
+                        <a [href]="feria.instagram" target="_blank" rel="noopener nofollow">
+                          <i class="pi pi-instagram" aria-hidden="true"></i> Instagram de la feria
+                        </a>
+                      }
+                      @if (feria.enlace) {
+                        <a [href]="feria.enlace" target="_blank" rel="noopener nofollow">
+                          <span class="material-symbols-outlined" aria-hidden="true">language</span> Más información
+                        </a>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+          </li>
+        }
+      </ul>
+
+      <!-- Mapa -->
+      <div class="zona-mapa" #zonaMapa>
+        <app-mapa class="mapa" [puntos]="puntos" [seleccionado]="seleccionada" (puntoClick)="elegirDesdeMapa($event)"></app-mapa>
+        <p class="ayuda-mapa texto-suave">
+          <span class="material-symbols-outlined" aria-hidden="true">touch_app</span>
+          Tocá un pin para ver la feria
+        </p>
+      </div>
+    </div>
+  }
+</section>

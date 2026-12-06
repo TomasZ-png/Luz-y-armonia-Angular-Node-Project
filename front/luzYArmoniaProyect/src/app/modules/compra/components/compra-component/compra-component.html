@@ -1,3 +1,4 @@
+<p-toast />
 <div class="compras-page">
   <div class="favoritos-header">
     <h2>Mis compras</h2>
@@ -74,7 +75,7 @@
                 <span class="material-symbols-outlined">description</span>
                 Ver detalles
               </button>
-              <button class="btn-recomprar">
+              <button class="btn-recomprar" type="button" [disabled]="recomprando === compra.id" (click)="comprarDeNuevo(compra)">
                 <span class="material-symbols-outlined">shopping_cart</span>
                 Comprar de nuevo
               </button>

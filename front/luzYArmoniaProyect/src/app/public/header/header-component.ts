@@ -18,14 +18,16 @@ export class HeaderComponent implements OnInit{
   private router = inject(Router);
   usuario: string | null = null;
   admin = false;
-  cantidadProductoCarrito = 0;
-  menuAbierto: 'agregar' | 'usuario' | null = null;
+  get cantidadProductoCarrito(): number {
+    return this.carritoService.cantidad();
+  }
+  menuAbierto: 'agregar' | 'admin' | 'usuario' | null = null;
 
   get inicial(): string {
     return (this.usuario ?? '?').charAt(0);
   }
 
-  alternarMenu(menu: 'agregar' | 'usuario', evento: Event){
+  alternarMenu(menu: 'agregar' | 'admin' | 'usuario', evento: Event){
     evento.stopPropagation();
     this.menuAbierto = this.menuAbierto === menu ? null : menu;
   }
@@ -55,11 +57,8 @@ export class HeaderComponent implements OnInit{
   }
 
   calcularCantidadDeProductoDelCarrito(){
-    this.carritoService.obtenerCarritoPorUsuario().subscribe({
-      next: (data) => {
-        this.cantidadProductoCarrito = data?.Mi_Carrito_Producto?.length || 0;
-      }
-    })
+    // El servicio guarda el número y lo actualiza solo.
+    this.carritoService.obtenerCarritoPorUsuario().subscribe();
   }
 
   goToHome(){

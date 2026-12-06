@@ -46,10 +46,33 @@ export const routes: Routes = [
     loadChildren: () => import('./modules/products/components/aroma.routes').then(a=>a.aromaRoutes)
   },
   {
+    // Ferias donde se puede encontrar a la marca (público)
+    path: 'ferias',
+    loadComponent: () => import('./modules/ferias/ferias-component/ferias-component').then(c => c.FeriasComponent)
+  },
+  {
+    // Cargar y administrar ferias y fechas (solo la admin)
+    path: 'ferias/administrar',
+    canActivate: [AdminGuard],
+    loadComponent: () => import('./modules/ferias/administrar-ferias/administrar-ferias').then(c => c.AdministrarFerias)
+  },
+  {
     // Imágenes promocionales del inicio (solo la admin)
     path: 'promociones',
     canActivate: [AdminGuard],
     loadComponent: () => import('./modules/promociones/promociones').then(p => p.Promociones)
+  },
+  {
+    // Subir precios y editar stock en bloque (solo la admin)
+    path: 'inventario',
+    canActivate: [AdminGuard],
+    loadComponent: () => import('./modules/inventario/inventario').then(m => m.InventarioComponent)
+  },
+  {
+    // Métricas del negocio (solo la admin)
+    path: 'metricas',
+    canActivate: [AdminGuard],
+    loadComponent: () => import('./modules/metricas/metricas').then(m => m.MetricasComponent)
   },
   {
     path: 'buscar/:value',

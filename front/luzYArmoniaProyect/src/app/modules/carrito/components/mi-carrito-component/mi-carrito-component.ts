@@ -25,6 +25,7 @@ export class MiCarritoComponent implements OnInit{
   productosCarrito: ProductoCarrito[] = [];
   precioTotal: number = 0;
   comprando = false;
+  actualizando = new Set<number>();
 
   ngOnInit(): void {
     this.cargarCarrito();
@@ -76,6 +77,48 @@ export class MiCarritoComponent implements OnInit{
     })
   }
 
+  /** Máximo que se puede pedir de este item: el stock disponible (hasta 99). */
+  maximo(item: ProductoCarrito): number {
+    return Math.max(1, Math.min(item.VarianteProducto.stock, 99));
+  }
+
+  cambiarCantidad(item: ProductoCarrito, nueva: number){
+    if(this.actualizando.has(item.idVariante)) return;
+    if(nueva < 1) return this.eliminarProducto(item);
+    if(nueva > this.maximo(item)){
+      this.messageService.add({ severity: 'warn', summary: 'Sin más stock', detail: `Solo quedan ${item.VarianteProducto.stock} de este aroma` });
+      return;
+    }
+    if(nueva === item.cantidad) return;
+
+    this.actualizando.add(item.idVariante);
+    this.carritoService.actualizarCantidad(item.idVariante, nueva).subscribe({
+      next: () => {
+        item.cantidad = nueva;
+        this.calcularTotalCarrito();
+        this.actualizando.delete(item.idVariante);
+      },
+      error: (err) => {
+        this.actualizando.delete(item.idVariante);
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: err?.error?.message || 'No se pudo cambiar la cantidad' });
+        this.cargarCarrito();
+      }
+    });
+  }
+
+  /** Cantidad escrita a mano en el campo. */
+  cantidadEscrita(item: ProductoCarrito, evento: Event){
+    const input = evento.target as HTMLInputElement;
+    const valor = Math.floor(Number(input.value));
+    if(!Number.isFinite(valor) || valor < 1){
+      input.value = String(item.cantidad);
+      return;
+    }
+    const limitada = Math.min(valor, this.maximo(item));
+    input.value = String(limitada);
+    this.cambiarCantidad(item, limitada);
+  }
+
   verProducto(item: ProductoCarrito){
     const v = item.VarianteProducto;
     this.router.navigate([`/producto/${v.idProducto}`], { queryParams: { aroma: v.idAroma } });
@@ -97,6 +140,7 @@ export class MiCarritoComponent implements OnInit{
     this.compraService.comprarCarrito().subscribe({
       next: (res:Compra) => {
         this.comprando = false;
+        this.carritoService.refrescarCantidad();
         this.router.navigate([`compra/procesar-comprar/${res.id}`]);
       },
       error: (err) => {

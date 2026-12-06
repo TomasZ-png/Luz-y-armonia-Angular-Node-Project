@@ -7,6 +7,10 @@
     <nav class="nav" aria-label="Navegación principal">
       @if (isLogged()) {
         @if (!admin) {
+          <a class="nav-link" routerLink="/ferias" routerLinkActive="activo" aria-label="Ferias">
+            <span class="material-symbols-outlined">storefront</span>
+            <span class="nav-texto">Ferias</span>
+          </a>
           <a class="nav-link" routerLink="/carrito" routerLinkActive="activo">
             <span class="material-symbols-outlined">shopping_bag</span>
             <span class="nav-texto">Mi carrito</span>
@@ -39,10 +43,28 @@
               </a>
             </div>
           </div>
-          <a class="nav-link" routerLink="/promociones" routerLinkActive="activo">
-            <span class="material-symbols-outlined">photo_library</span>
-            <span class="nav-texto">Promociones</span>
-          </a>
+          <div class="menu" [class.abierto]="menuAbierto === 'admin'">
+            <button type="button" class="nav-link" (click)="alternarMenu('admin', $event)"
+                    [attr.aria-expanded]="menuAbierto === 'admin'">
+              <span class="material-symbols-outlined">dashboard</span>
+              <span class="nav-texto">Administrar</span>
+              <span class="material-symbols-outlined flecha">expand_more</span>
+            </button>
+            <div class="menu-lista">
+              <a routerLink="/inventario" (click)="cerrarMenu()">
+                <span class="material-symbols-outlined">price_change</span> Precios y stock
+              </a>
+              <a routerLink="/metricas" (click)="cerrarMenu()">
+                <span class="material-symbols-outlined">monitoring</span> Métricas
+              </a>
+              <a routerLink="/promociones" (click)="cerrarMenu()">
+                <span class="material-symbols-outlined">photo_library</span> Promociones
+              </a>
+              <a routerLink="/ferias/administrar" (click)="cerrarMenu()">
+                <span class="material-symbols-outlined">storefront</span> Ferias
+              </a>
+            </div>
+          </div>
         }
 
         <div class="menu" [class.abierto]="menuAbierto === 'usuario'">
@@ -62,6 +84,10 @@
           </div>
         </div>
       } @else {
+        <a class="nav-link" routerLink="/ferias" routerLinkActive="activo" aria-label="Ferias">
+          <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+          <span class="nav-texto">Ferias</span>
+        </a>
         <a class="nav-link" routerLink="/login" aria-label="Iniciar sesión">
           <span class="material-symbols-outlined" aria-hidden="true">person</span>
           <span class="nav-texto">Iniciar sesión</span>

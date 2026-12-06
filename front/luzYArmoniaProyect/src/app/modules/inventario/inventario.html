@@ -1,0 +1,203 @@
+<section class="pagina">
+  <header class="cabecera">
+    <p class="eyebrow">Panel de administración</p>
+    <h1 class="pagina-titulo">Precios y stock</h1>
+    <p class="pagina-subtitulo">Actualizá muchos productos de una sola vez, sin entrar uno por uno.</p>
+  </header>
+
+  <div class="pestanias" role="tablist">
+    <button type="button" role="tab" class="pestania" [class.activa]="pestania === 'precios'" [attr.aria-selected]="pestania === 'precios'" (click)="pestania = 'precios'">
+      <span class="material-symbols-outlined" aria-hidden="true">price_change</span> Subir o bajar precios
+    </button>
+    <button type="button" role="tab" class="pestania" [class.activa]="pestania === 'planilla'" [attr.aria-selected]="pestania === 'planilla'" (click)="pestania = 'planilla'">
+      <span class="material-symbols-outlined" aria-hidden="true">table_edit</span> Editar precio y stock
+    </button>
+  </div>
+
+  @if (mensaje) {
+    <p class="alerta" [class.alerta-exito]="mensaje.tipo === 'exito'" [class.alerta-error]="mensaje.tipo === 'error'" role="status">
+      <span class="material-symbols-outlined" aria-hidden="true">{{ mensaje.tipo === 'exito' ? 'check_circle' : 'error' }}</span>
+      {{ mensaje.texto }}
+    </p>
+  }
+
+  @if (error) {
+    <p class="alerta alerta-error">No pudimos cargar los productos. <button type="button" class="btn btn-secundario btn-chico" (click)="cargar()">Reintentar</button></p>
+  } @else if (cargando) {
+    <p class="texto-suave">Cargando…</p>
+  } @else if (pestania === 'precios') {
+
+    <!-- ================= SUBIR / BAJAR PRECIOS ================= -->
+    <div class="tarjeta panel">
+      <h2>1. ¿Cuánto?</h2>
+      <div class="fila-controles">
+        <div class="segmentos" role="group" aria-label="Subir o bajar">
+          <button type="button" [class.activo]="direccion === 'subir'" (click)="direccion = 'subir'; cambioDeFormulario()">
+            <span class="material-symbols-outlined" aria-hidden="true">trending_up</span> Subir
+          </button>
+          <button type="button" [class.activo]="direccion === 'bajar'" (click)="direccion = 'bajar'; cambioDeFormulario()">
+            <span class="material-symbols-outlined" aria-hidden="true">trending_down</span> Bajar
+          </button>
+        </div>
+
+        <div class="segmentos" role="group" aria-label="En porcentaje o en pesos">
+          <button type="button" [class.activo]="modo === 'porcentaje'" (click)="modo = 'porcentaje'; cambioDeFormulario()">En %</button>
+          <button type="button" [class.activo]="modo === 'monto'" (click)="modo = 'monto'; cambioDeFormulario()">En $</button>
+        </div>
+
+        <div class="campo cantidad">
+          <label for="valor">{{ modo === 'porcentaje' ? 'Porcentaje' : 'Monto en pesos' }}</label>
+          <div class="con-simbolo">
+            <input id="valor" type="number" min="0" inputmode="decimal" [(ngModel)]="cantidad" (ngModelChange)="cambioDeFormulario()" [placeholder]="modo === 'porcentaje' ? 'Ej: 30' : 'Ej: 500'">
+            <span>{{ modo === 'porcentaje' ? '%' : '$' }}</span>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="redondeo">Redondear precios</label>
+          <select id="redondeo" [(ngModel)]="redondeo" (ngModelChange)="cambioDeFormulario()">
+            @for (r of redondeos; track r.valor) { <option [ngValue]="r.valor">{{ r.texto }}</option> }
+          </select>
+        </div>
+      </div>
+      @if (modo === 'porcentaje' && direccion === 'bajar' && cantidad && cantidad > 90) {
+        <p class="mensaje-error">No se puede bajar más del 90%.</p>
+      }
+
+      <h2>2. ¿A qué productos?</h2>
+      <div class="segmentos largo" role="radiogroup" aria-label="Alcance">
+        <button type="button" [class.activo]="alcance === 'todos'" (click)="alcance = 'todos'; cambioDeFormulario()">A todos</button>
+        <button type="button" [class.activo]="alcance === 'excepto'" (click)="alcance = 'excepto'; cambioDeFormulario()">A todos, menos algunos</button>
+        <button type="button" [class.activo]="alcance === 'solo'" (click)="alcance = 'solo'; cambioDeFormulario()">Solo a algunos</button>
+      </div>
+
+      @if (alcance !== 'todos') {
+        <p class="ayuda">{{ alcance === 'excepto' ? 'Marcá lo que NO querés cambiar:' : 'Marcá lo que SÍ querés cambiar:' }}</p>
+
+        <p class="subtitulo">Categorías</p>
+        <div class="fichas">
+          @for (t of tipos; track t.id) {
+            <button type="button" class="ficha" [class.marcada]="tiposElegidos.has(t.id)" (click)="alternar(tiposElegidos, t.id)">
+              @if (tiposElegidos.has(t.id)) { <span class="material-symbols-outlined" aria-hidden="true">check</span> }
+              {{ t.tipo | titlecase }}s
+            </button>
+          }
+        </div>
+
+        <p class="subtitulo">Productos puntuales</p>
+        <div class="campo">
+          <input type="search" placeholder="Buscar un producto…" [(ngModel)]="filtroProductos" aria-label="Buscar producto">
+        </div>
+        <div class="lista-productos">
+          @for (p of productosFiltrados; track p.id) {
+            <label class="producto-opcion" [class.marcada]="productosElegidos.has(p.id)">
+              <input type="checkbox" [checked]="productosElegidos.has(p.id)" (change)="alternar(productosElegidos, p.id)">
+              <span>{{ p.nombre }}</span>
+              <small class="texto-suave">{{ p.tipo | titlecase }}</small>
+            </label>
+          } @empty {
+            <p class="texto-suave sin-datos">No hay productos con ese nombre.</p>
+          }
+        </div>
+      }
+
+      <div class="acciones">
+        <button type="button" class="btn btn-primario" [disabled]="!ajusteValido || calculando" (click)="verCambios()">
+          {{ calculando ? 'Calculando…' : 'Ver cómo quedarían los precios' }}
+        </button>
+        @if (!ajusteValido && cantidad) {
+          <span class="texto-suave">Marcá al menos una categoría o producto.</span>
+        }
+      </div>
+    </div>
+
+    @if (vistaPrevia?.length) {
+      <div class="tarjeta panel previa">
+        <h2>3. Revisá y confirmá</h2>
+        <p class="resumen-cambio">
+          Vas a {{ direccion === 'subir' ? 'subir' : 'bajar' }} los precios
+          <strong>{{ modo === 'porcentaje' ? cantidad + '%' : '$' + cantidad }}</strong> {{ resumenAlcance }}.
+          Cambian <strong>{{ vistaPrevia!.length }}</strong> precios.
+        </p>
+
+        <div class="tabla-envoltorio">
+          <table class="tabla">
+            <thead><tr><th>Producto</th><th>Aroma</th><th class="num">Ahora</th><th class="num">Quedaría</th><th class="num">Cambio</th></tr></thead>
+            <tbody>
+              @for (c of vistaPrevia; track c.id) {
+                <tr>
+                  <td>{{ c.producto }}</td>
+                  <td class="texto-suave">{{ c.aroma | titlecase }}</td>
+                  <td class="num texto-suave">{{ moneda(c.precio) }}</td>
+                  <td class="num"><strong>{{ moneda(c.precioNuevo) }}</strong></td>
+                  <td class="num"><span class="chip" [class.chip-error]="c.precioNuevo < c.precio" [class.chip-exito]="c.precioNuevo > c.precio">{{ diferencia(c) }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="acciones">
+          <button type="button" class="btn btn-primario" [disabled]="aplicando" (click)="aplicar()">
+            {{ aplicando ? 'Aplicando…' : 'Confirmar y actualizar ' + vistaPrevia!.length + ' precios' }}
+          </button>
+          <button type="button" class="btn btn-secundario" (click)="vistaPrevia = null">Cancelar</button>
+        </div>
+      </div>
+    }
+
+  } @else {
+
+    <!-- ================= PLANILLA ================= -->
+    <div class="tarjeta panel">
+      <div class="filtros">
+        <div class="campo buscador">
+          <input type="search" placeholder="Buscar producto o aroma…" [(ngModel)]="busqueda" aria-label="Buscar">
+        </div>
+        <div class="fichas">
+          <button type="button" class="ficha" [class.marcada]="tipoFiltro === null" (click)="tipoFiltro = null">Todos</button>
+          @for (t of tipos; track t.id) {
+            <button type="button" class="ficha" [class.marcada]="tipoFiltro === t.id" (click)="tipoFiltro = t.id">{{ t.tipo | titlecase }}s</button>
+          }
+        </div>
+      </div>
+
+      <div class="tabla-envoltorio">
+        <table class="tabla planilla">
+          <thead><tr><th>Producto</th><th>Aroma</th><th class="num">Precio ($)</th><th class="num">Stock</th></tr></thead>
+          <tbody>
+            @for (f of visibles; track f.id) {
+              <tr [class.modificada]="esModificada(f)" [class.apagada]="f.productoDesactivado || f.estado === 'INACTIVO'">
+                <td>
+                  <span class="nombre-celda">
+                    @if (f.imagen) { <img [src]="imgUrl + f.imagen" alt=""> } @else { <span class="sin-foto"></span> }
+                    <span>{{ f.producto }}
+                      @if (f.productoDesactivado) { <small class="texto-suave">(desactivado)</small> }
+                    </span>
+                  </span>
+                </td>
+                <td class="texto-suave">{{ f.aroma | titlecase }}</td>
+                <td class="num"><input type="number" min="1" inputmode="numeric" class="entrada" [class.invalida]="!(f.precioEditado >= 1)" [(ngModel)]="f.precioEditado" [attr.aria-label]="'Precio de ' + f.producto + ' ' + f.aroma"></td>
+                <td class="num"><input type="number" min="0" inputmode="numeric" class="entrada" [class.invalida]="f.stockEditado < 0" [class.sin-stock]="f.stockEditado === 0" [(ngModel)]="f.stockEditado" [attr.aria-label]="'Stock de ' + f.producto + ' ' + f.aroma"></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="sin-datos texto-suave">No hay resultados.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    @if (modificadas.length) {
+      <div class="barra-guardar" role="region" aria-label="Cambios sin guardar">
+        <span><strong>{{ modificadas.length }}</strong> {{ modificadas.length === 1 ? 'cambio' : 'cambios' }} sin guardar
+          @if (hayInvalidas) { <em class="texto-error"> · revisá los valores en rojo</em> }
+        </span>
+        <span class="botones">
+          <button type="button" class="btn btn-secundario btn-chico" (click)="descartar()">Descartar</button>
+          <button type="button" class="btn btn-primario btn-chico" [disabled]="hayInvalidas || guardando" (click)="guardar()">{{ guardando ? 'Guardando…' : 'Guardar cambios' }}</button>
+        </span>
+      </div>
+    }
+  }
+</section>

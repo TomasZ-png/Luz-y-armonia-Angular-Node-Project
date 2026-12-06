@@ -7,6 +7,10 @@
     <nav class="nav" aria-label="Navegación principal">
       @if (isLogged()) {
         @if (!admin) {
+          <a class="nav-link" routerLink="/ferias" routerLinkActive="activo" aria-label="Ferias">
+            <span class="material-symbols-outlined">storefront</span>
+            <span class="nav-texto">Ferias</span>
+          </a>
           <a class="nav-link" routerLink="/carrito" routerLinkActive="activo">
             <span class="material-symbols-outlined">shopping_bag</span>
             <span class="nav-texto">Mi carrito</span>
@@ -43,6 +47,10 @@
             <span class="material-symbols-outlined">photo_library</span>
             <span class="nav-texto">Promociones</span>
           </a>
+          <a class="nav-link" routerLink="/ferias/administrar" routerLinkActive="activo">
+            <span class="material-symbols-outlined">storefront</span>
+            <span class="nav-texto">Ferias</span>
+          </a>
         }
 
         <div class="menu" [class.abierto]="menuAbierto === 'usuario'">
@@ -62,6 +70,10 @@
           </div>
         </div>
       } @else {
+        <a class="nav-link" routerLink="/ferias" routerLinkActive="activo" aria-label="Ferias">
+          <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+          <span class="nav-texto">Ferias</span>
+        </a>
         <a class="nav-link" routerLink="/login" aria-label="Iniciar sesión">
           <span class="material-symbols-outlined" aria-hidden="true">person</span>
           <span class="nav-texto">Iniciar sesión</span>

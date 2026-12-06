@@ -21,13 +21,13 @@ export class HeaderComponent implements OnInit{
   get cantidadProductoCarrito(): number {
     return this.carritoService.cantidad();
   }
-  menuAbierto: 'agregar' | 'usuario' | null = null;
+  menuAbierto: 'agregar' | 'admin' | 'usuario' | null = null;
 
   get inicial(): string {
     return (this.usuario ?? '?').charAt(0);
   }
 
-  alternarMenu(menu: 'agregar' | 'usuario', evento: Event){
+  alternarMenu(menu: 'agregar' | 'admin' | 'usuario', evento: Event){
     evento.stopPropagation();
     this.menuAbierto = this.menuAbierto === menu ? null : menu;
   }

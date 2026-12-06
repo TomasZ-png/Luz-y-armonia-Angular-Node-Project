@@ -63,6 +63,12 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/promociones/promociones').then(p => p.Promociones)
   },
   {
+    // Subir precios y editar stock en bloque (solo la admin)
+    path: 'inventario',
+    canActivate: [AdminGuard],
+    loadComponent: () => import('./modules/inventario/inventario').then(m => m.InventarioComponent)
+  },
+  {
     // Métricas del negocio (solo la admin)
     path: 'metricas',
     canActivate: [AdminGuard],

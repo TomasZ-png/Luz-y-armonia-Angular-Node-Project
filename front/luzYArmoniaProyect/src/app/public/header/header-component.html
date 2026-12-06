@@ -43,18 +43,28 @@
               </a>
             </div>
           </div>
-          <a class="nav-link" routerLink="/promociones" routerLinkActive="activo">
-            <span class="material-symbols-outlined">photo_library</span>
-            <span class="nav-texto">Promociones</span>
-          </a>
-          <a class="nav-link" routerLink="/metricas" routerLinkActive="activo">
-            <span class="material-symbols-outlined">monitoring</span>
-            <span class="nav-texto">Métricas</span>
-          </a>
-          <a class="nav-link" routerLink="/ferias/administrar" routerLinkActive="activo">
-            <span class="material-symbols-outlined">storefront</span>
-            <span class="nav-texto">Ferias</span>
-          </a>
+          <div class="menu" [class.abierto]="menuAbierto === 'admin'">
+            <button type="button" class="nav-link" (click)="alternarMenu('admin', $event)"
+                    [attr.aria-expanded]="menuAbierto === 'admin'">
+              <span class="material-symbols-outlined">dashboard</span>
+              <span class="nav-texto">Administrar</span>
+              <span class="material-symbols-outlined flecha">expand_more</span>
+            </button>
+            <div class="menu-lista">
+              <a routerLink="/inventario" (click)="cerrarMenu()">
+                <span class="material-symbols-outlined">price_change</span> Precios y stock
+              </a>
+              <a routerLink="/metricas" (click)="cerrarMenu()">
+                <span class="material-symbols-outlined">monitoring</span> Métricas
+              </a>
+              <a routerLink="/promociones" (click)="cerrarMenu()">
+                <span class="material-symbols-outlined">photo_library</span> Promociones
+              </a>
+              <a routerLink="/ferias/administrar" (click)="cerrarMenu()">
+                <span class="material-symbols-outlined">storefront</span> Ferias
+              </a>
+            </div>
+          </div>
         }
 
         <div class="menu" [class.abierto]="menuAbierto === 'usuario'">

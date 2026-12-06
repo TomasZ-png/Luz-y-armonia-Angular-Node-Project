@@ -12,6 +12,7 @@ import reseniaRouter from "./resenia/resenia.routes";
 import bannerRouter from "./bannerRouter/banner.routes";
 import metricasRouter from "./metricasRouter/metricas.routes";
 import feriaRouter from "./feriaRouter/feria.routes";
+import inventarioRouter from "./inventarioRouter/inventario.routes";
 
 export class AppRoutes{
 
@@ -31,6 +32,7 @@ export class AppRoutes{
         router.use("/banner", bannerRouter)
         router.use("/metricas", metricasRouter)
         router.use("/feria", feriaRouter)
+        router.use("/inventario", inventarioRouter)
 
         return router;
     }

@@ -1,0 +1,391 @@
+<!-- Foto + nombre de un producto, reutilizado en todos los rankings -->
+<ng-template #producto let-p>
+  <a class="producto" [routerLink]="['/producto', p.id]">
+    <span class="foto">
+      @if (p.imagen) {
+        <img [src]="imgUrl + p.imagen" [alt]="p.nombre" loading="lazy">
+      } @else {
+        <span class="material-symbols-outlined" aria-hidden="true">image</span>
+      }
+    </span>
+    <span class="producto-nombre">{{ p.nombre }}</span>
+  </a>
+</ng-template>
+
+<section class="pagina">
+  <header class="cabecera">
+    <div>
+      <p class="eyebrow">Panel de administración</p>
+      <h1 class="pagina-titulo">Métricas del negocio</h1>
+      <p class="pagina-subtitulo">Mirá cómo viene tu negocio: qué se vende, qué se califica bien y qué hay que reponer.</p>
+    </div>
+
+    <div class="periodos" role="group" aria-label="Período">
+      @for (periodo of periodos; track periodo.dias) {
+        <button type="button" class="periodo" [class.activo]="dias === periodo.dias"
+                [attr.aria-pressed]="dias === periodo.dias" (click)="cambiarPeriodo(periodo.dias)">
+          {{ periodo.texto }}
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (error) {
+    <p class="alerta alerta-error">
+      <span class="material-symbols-outlined" aria-hidden="true">error</span>
+      No pudimos cargar las métricas.
+      <button type="button" class="btn btn-secundario btn-chico" (click)="cargar()">Reintentar</button>
+    </p>
+  } @else if (!datos) {
+    <div class="esqueletos" aria-label="Cargando métricas">
+      <div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div>
+    </div>
+  } @else {
+    <div class="contenido" [class.recargando]="cargando">
+
+      <!-- ============ Alertas ============ -->
+      @if (hayAlertas) {
+        <div class="alertas">
+          @if (datos.alertas.pedidosPorRevisar > 0) {
+            <p class="alerta alerta-aviso aviso-fuerte">
+              <span class="material-symbols-outlined" aria-hidden="true">support_agent</span>
+              <span>
+                <strong>{{ datos.alertas.pedidosPorRevisar }}</strong>
+                {{ datos.alertas.pedidosPorRevisar === 1 ? 'pedido pagado necesita' : 'pedidos pagados necesitan' }} tu revisión
+                (se cobraron pero hubo un problema con el stock o el monto).
+              </span>
+            </p>
+          }
+          @if (datos.alertas.variantesAgotadas > 0 || datos.alertas.variantesStockBajo > 0) {
+            <p class="alerta alerta-aviso aviso-fuerte">
+              <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
+              <span>
+                @if (datos.alertas.variantesAgotadas > 0) {
+                  <strong>{{ datos.alertas.variantesAgotadas }}</strong> {{ datos.alertas.variantesAgotadas === 1 ? 'aroma agotado' : 'aromas agotados' }}
+                }
+                @if (datos.alertas.variantesAgotadas > 0 && datos.alertas.variantesStockBajo > 0) { y }
+                @if (datos.alertas.variantesStockBajo > 0) {
+                  <strong>{{ datos.alertas.variantesStockBajo }}</strong> con poco stock
+                }.
+                <a href="javascript:void(0)" (click)="irA('stock')">Ver cuáles</a>
+              </span>
+            </p>
+          }
+        </div>
+      }
+
+      <!-- ============ Resumen ============ -->
+      <div class="kpis">
+        <article class="tarjeta kpi">
+          <p class="kpi-titulo">Ingresos</p>
+          <p class="kpi-valor">{{ moneda(datos.resumen.ingresos) }}</p>
+          <p class="kpi-variacion" [class]="variacion(datos.resumen.variacion.ingresos).clase">{{ variacion(datos.resumen.variacion.ingresos).texto }}</p>
+        </article>
+        <article class="tarjeta kpi">
+          <p class="kpi-titulo">Pedidos pagados</p>
+          <p class="kpi-valor">{{ numero(datos.resumen.pedidos) }}</p>
+          <p class="kpi-variacion" [class]="variacion(datos.resumen.variacion.pedidos).clase">{{ variacion(datos.resumen.variacion.pedidos).texto }}</p>
+        </article>
+        <article class="tarjeta kpi">
+          <p class="kpi-titulo">Productos vendidos</p>
+          <p class="kpi-valor">{{ numero(datos.resumen.unidades) }}</p>
+          <p class="kpi-variacion" [class]="variacion(datos.resumen.variacion.unidades).clase">{{ variacion(datos.resumen.variacion.unidades).texto }}</p>
+        </article>
+        <article class="tarjeta kpi">
+          <p class="kpi-titulo">Compra promedio</p>
+          <p class="kpi-valor">{{ moneda(datos.resumen.ticketPromedio) }}</p>
+          <p class="kpi-variacion neutra">{{ datos.totales.clientes }} clientes · {{ datos.totales.productosActivos }} productos</p>
+        </article>
+      </div>
+
+      <!-- ============ Ventas por día ============ -->
+      <article class="tarjeta panel">
+        <header class="panel-cabecera">
+          <h2>Ventas por día</h2>
+          <span class="texto-suave">Últimos {{ periodoTexto }}</span>
+        </header>
+
+        @if (hayVentas && grafico) {
+          <div class="grafico" (mouseleave)="hover = null">
+            <svg [attr.viewBox]="'0 0 ' + ancho + ' ' + alto" role="img"
+                 [attr.aria-label]="'Gráfico de ingresos por día. Total: ' + moneda(datos.resumen.ingresos)">
+              <defs>
+                <linearGradient id="relleno-ventas" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#C46A8A" stop-opacity="0.35" />
+                  <stop offset="100%" stop-color="#C46A8A" stop-opacity="0.02" />
+                </linearGradient>
+              </defs>
+
+              @for (marca of grafico.ejeY; track marca.y) {
+                <line class="guia" [attr.x1]="margen.izq" [attr.x2]="ancho - margen.der" [attr.y1]="marca.y" [attr.y2]="marca.y" />
+                <text class="eje" [attr.x]="margen.izq - 8" [attr.y]="marca.y + 4" text-anchor="end">{{ marca.texto }}</text>
+              }
+              @for (marca of grafico.ejeX; track marca.x) {
+                <text class="eje" [attr.x]="marca.x" [attr.y]="alto - 8" text-anchor="middle">{{ marca.texto }}</text>
+              }
+
+              <path class="area" [attr.d]="grafico.area" fill="url(#relleno-ventas)" />
+              <path class="linea" [attr.d]="grafico.linea" />
+
+              @if (puntoHover; as punto) {
+                <line class="cursor" [attr.x1]="punto.x" [attr.x2]="punto.x" [attr.y1]="margen.arriba" [attr.y2]="alto - margen.abajo" />
+                <circle class="punto" [attr.cx]="punto.x" [attr.cy]="punto.y" r="5" />
+              }
+
+              <!-- Franjas invisibles para detectar el día bajo el mouse o el dedo -->
+              @for (punto of grafico.puntos; track punto.fecha; let i = $index) {
+                <rect class="franja" [attr.x]="punto.x - grafico.anchoColumna / 2" [attr.y]="margen.arriba"
+                      [attr.width]="grafico.anchoColumna" [attr.height]="alto - margen.arriba - margen.abajo"
+                      (mouseenter)="hover = i" (click)="hover = i" />
+              }
+            </svg>
+
+            @if (puntoHover; as punto) {
+              <div class="cartel" [style.left.%]="cartelIzquierda">
+                <strong>{{ fechaLarga(punto.fecha) }}</strong>
+                <span>{{ moneda(punto.ingresos) }}</span>
+                <small>{{ punto.pedidos }} {{ punto.pedidos === 1 ? 'pedido' : 'pedidos' }}</small>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="vacio">
+            <span class="material-symbols-outlined" aria-hidden="true">show_chart</span>
+            Todavía no hay ventas pagadas en este período.
+          </p>
+        }
+      </article>
+
+      <!-- ============ Más vendidos + aromas ============ -->
+      <div class="dos-columnas">
+        <article class="tarjeta panel">
+          <header class="panel-cabecera">
+            <h2>Productos más vendidos</h2>
+            <span class="texto-suave">Unidades</span>
+          </header>
+          @if (datos.masVendidos.length) {
+            <ol class="ranking">
+              @for (p of visibles('masVendidos', datos.masVendidos); track p.id; let i = $index) {
+                <li>
+                  <span class="puesto">{{ i + 1 }}</span>
+                  <div class="fila">
+                    <ng-container *ngTemplateOutlet="producto; context: { $implicit: p }"></ng-container>
+                    <div class="barra"><span [style.width.%]="barra(p.unidades, datos.masVendidos, 'unidades')"></span></div>
+                  </div>
+                  <span class="valor">
+                    <strong>{{ p.unidades }}</strong>
+                    <small>~{{ moneda(p.ingresos) }}</small>
+                  </span>
+                </li>
+              }
+            </ol>
+          @if (datos.masVendidos.length > VISIBLES) {
+            <button type="button" class="ver-mas" (click)="alternar('masVendidos')">{{ expandidas.has('masVendidos') ? 'Ver menos' : 'Ver todos (' + datos.masVendidos.length + ')' }}</button>
+          }
+          } @else {
+            <p class="vacio"><span class="material-symbols-outlined" aria-hidden="true">sell</span>Sin ventas en este período.</p>
+          }
+        </article>
+
+        <article class="tarjeta panel">
+          <header class="panel-cabecera">
+            <h2>Aromas más pedidos</h2>
+            <span class="texto-suave">Unidades</span>
+          </header>
+          @if (datos.aromasMasVendidos.length) {
+            <ul class="barras">
+              @for (a of visibles('aromas', datos.aromasMasVendidos); track a.aroma) {
+                <li>
+                  <span class="barras-etiqueta">{{ a.aroma }}</span>
+                  <div class="barra dorada"><span [style.width.%]="barra(a.unidades, datos.aromasMasVendidos, 'unidades')"></span></div>
+                  <strong class="barras-valor">{{ a.unidades }}</strong>
+                </li>
+              }
+            </ul>
+          @if (datos.aromasMasVendidos.length > VISIBLES) {
+            <button type="button" class="ver-mas" (click)="alternar('aromas')">{{ expandidas.has('aromas') ? 'Ver menos' : 'Ver todos (' + datos.aromasMasVendidos.length + ')' }}</button>
+          }
+          } @else {
+            <p class="vacio"><span class="material-symbols-outlined" aria-hidden="true">spa</span>Sin ventas en este período.</p>
+          }
+        </article>
+      </div>
+
+      <!-- ============ Estados y categorías ============ -->
+      <div class="dos-columnas">
+        <article class="tarjeta panel">
+          <header class="panel-cabecera">
+            <h2>Estado de los pedidos</h2>
+            <span class="texto-suave">Últimos {{ periodoTexto }}</span>
+          </header>
+          @if (porciones.length) {
+            <div class="dona-bloque">
+              <div class="dona" [style.background]="gradienteEstados" role="img"
+                   [attr.aria-label]="totalPedidosEstados + ' pedidos en total'">
+                <div class="dona-centro">
+                  <strong>{{ totalPedidosEstados }}</strong>
+                  <small>pedidos</small>
+                </div>
+              </div>
+              <ul class="leyenda">
+                @for (p of porciones; track p.texto) {
+                  <li>
+                    <span class="punto-color" [style.background]="p.color"></span>
+                    {{ p.texto }}
+                    <strong>{{ p.cantidad }}</strong>
+                  </li>
+                }
+              </ul>
+            </div>
+          } @else {
+            <p class="vacio"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Sin pedidos en este período.</p>
+          }
+        </article>
+
+        <article class="tarjeta panel">
+          <header class="panel-cabecera">
+            <h2>Ventas por categoría</h2>
+            <span class="texto-suave">Ingresos aprox.</span>
+          </header>
+          @if (datos.categorias.length) {
+            <ul class="barras">
+              @for (c of datos.categorias; track c.categoria) {
+                <li>
+                  <span class="barras-etiqueta">{{ c.categoria | titlecase }}</span>
+                  <div class="barra"><span [style.width.%]="barra(c.ingresos, datos.categorias, 'ingresos')"></span></div>
+                  <strong class="barras-valor ancho">{{ moneda(c.ingresos) }}</strong>
+                </li>
+              }
+            </ul>
+            <p class="nota texto-suave">{{ datos.categorias.length === 1 ? 'Una sola categoría con ventas.' : 'Cuánto se vendió en cada tipo de producto.' }}</p>
+          } @else {
+            <p class="vacio"><span class="material-symbols-outlined" aria-hidden="true">category</span>Sin ventas en este período.</p>
+          }
+        </article>
+      </div>
+
+      <!-- ============ Calificaciones y más solicitados ============ -->
+      <div class="dos-columnas">
+        <article class="tarjeta panel">
+          <header class="panel-cabecera">
+            <h2>Mejor calificados</h2>
+            <span class="texto-suave">{{ datos.totales.resenias }} reseñas en total</span>
+          </header>
+          @if (datos.mejorCalificados.length) {
+            <ul class="lista">
+              @for (p of visibles('calificados', datos.mejorCalificados); track p.id) {
+                <li>
+                  <ng-container *ngTemplateOutlet="producto; context: { $implicit: p }"></ng-container>
+                  <span class="calificacion">
+                    <span class="estrellas" [attr.aria-label]="p.puntuacion + ' de 5'"><span [style.width.%]="estrellas(p.puntuacion)"></span></span>
+                    <strong>{{ p.puntuacion.toLocaleString('es-AR') }}</strong>
+                    <small>({{ p.resenias }})</small>
+                  </span>
+                </li>
+              }
+            </ul>
+          @if (datos.mejorCalificados.length > VISIBLES) {
+            <button type="button" class="ver-mas" (click)="alternar('calificados')">{{ expandidas.has('calificados') ? 'Ver menos' : 'Ver todos (' + datos.mejorCalificados.length + ')' }}</button>
+          }
+            <p class="nota texto-suave">Se ordenan dando más peso a los que tienen más reseñas.</p>
+          } @else {
+            <p class="vacio"><span class="material-symbols-outlined" aria-hidden="true">star</span>Todavía no hay reseñas.</p>
+          }
+        </article>
+
+        <article class="tarjeta panel">
+          <header class="panel-cabecera">
+            <h2>Más solicitados</h2>
+            <span class="texto-suave">Favoritos y carritos</span>
+          </header>
+          @if (datos.masSolicitados.length) {
+            <ul class="lista">
+              @for (p of visibles('solicitados', datos.masSolicitados); track p.id) {
+                <li>
+                  <ng-container *ngTemplateOutlet="producto; context: { $implicit: p }"></ng-container>
+                  <span class="interes">
+                    <span class="chip chip-error" title="Personas que lo guardaron en favoritos">
+                      <span class="material-symbols-outlined" aria-hidden="true">favorite</span> {{ p.favoritos }}
+                    </span>
+                    <span class="chip chip-arena" title="Carritos que lo tienen ahora">
+                      <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span> {{ p.enCarritos }}
+                    </span>
+                  </span>
+                </li>
+              }
+            </ul>
+          @if (datos.masSolicitados.length > VISIBLES) {
+            <button type="button" class="ver-mas" (click)="alternar('solicitados')">{{ expandidas.has('solicitados') ? 'Ver menos' : 'Ver todos (' + datos.masSolicitados.length + ')' }}</button>
+          }
+            <p class="nota texto-suave">Lo que la gente guarda o deja en el carrito: buen interés, aunque todavía no haya comprado.</p>
+          } @else {
+            <p class="vacio"><span class="material-symbols-outlined" aria-hidden="true">favorite</span>Todavía nadie guardó productos.</p>
+          }
+        </article>
+      </div>
+
+      <!-- ============ Stock y poco vendidos ============ -->
+      <div class="dos-columnas">
+        <article class="tarjeta panel" id="stock">
+          <header class="panel-cabecera">
+            <h2>Para reponer</h2>
+            <span class="texto-suave">{{ datos.umbralStockBajo }} unidades o menos</span>
+          </header>
+          @if (datos.stockBajo.length) {
+            <ul class="lista">
+              @for (p of visibles('stock', datos.stockBajo); track p.id + p.aroma) {
+                <li>
+                  <ng-container *ngTemplateOutlet="producto; context: { $implicit: p }"></ng-container>
+                  <span class="stock-info">
+                    <small class="texto-suave">{{ p.aroma | titlecase }}</small>
+                    <span class="chip" [class.chip-error]="p.stock === 0" [class.chip-aviso]="p.stock > 0">
+                      {{ p.stock === 0 ? 'Agotado' : 'Quedan ' + p.stock }}
+                    </span>
+                  </span>
+                  <a class="reponer" [routerLink]="['/producto/modificar', p.id]" aria-label="Editar stock de {{ p.nombre }}" title="Editar stock">
+                    <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          @if (datos.stockBajo.length > VISIBLES) {
+            <button type="button" class="ver-mas" (click)="alternar('stock')">{{ expandidas.has('stock') ? 'Ver menos' : 'Ver todos (' + datos.stockBajo.length + ')' }}</button>
+          }
+          } @else {
+            <p class="vacio"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span>Todo con stock suficiente.</p>
+          }
+        </article>
+
+        <article class="tarjeta panel">
+          <header class="panel-cabecera">
+            <h2>Se venden poco</h2>
+            <span class="texto-suave">En {{ periodoTexto }}</span>
+          </header>
+          @if (datos.pocoVendidos.length) {
+            <ul class="lista">
+              @for (p of visibles('poco', datos.pocoVendidos); track p.id) {
+                <li>
+                  <ng-container *ngTemplateOutlet="producto; context: { $implicit: p }"></ng-container>
+                  <span class="chip" [class.chip-error]="p.unidades === 0" [class.chip-arena]="p.unidades > 0">
+                    {{ p.unidades === 0 ? 'Sin ventas' : p.unidades + (p.unidades === 1 ? ' vendido' : ' vendidos') }}
+                  </span>
+                </li>
+              }
+            </ul>
+          @if (datos.pocoVendidos.length > VISIBLES) {
+            <button type="button" class="ver-mas" (click)="alternar('poco')">{{ expandidas.has('poco') ? 'Ver menos' : 'Ver todos (' + datos.pocoVendidos.length + ')' }}</button>
+          }
+            <p class="nota texto-suave">Quizás convenga una promoción, mejores fotos o un lugar destacado en el inicio. No incluye productos de los últimos 14 días.</p>
+          } @else {
+            <p class="vacio"><span class="material-symbols-outlined" aria-hidden="true">trending_up</span>No hay productos con poco movimiento (o son todos nuevos).</p>
+          }
+        </article>
+      </div>
+
+      <p class="pie-nota texto-suave">
+        Los ingresos por producto, aroma y categoría son aproximados: se calculan con el precio actual de cada producto.
+        Los ingresos totales y los pedidos usan el monto real de cada compra pagada.
+      </p>
+    </div>
+  }
+</section>

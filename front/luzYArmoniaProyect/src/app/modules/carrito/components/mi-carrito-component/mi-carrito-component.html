@@ -3,27 +3,27 @@
 <div class="carrito-page">
   <div class="favoritos-header">
     <h2>Mi carrito</h2>
-    @if (productos && productos.length > 0) {
-      <span class="contador">{{productos.length}} producto{{productos.length > 1 ? 's' : ''}}</span>
+    @if (productosCarrito && productosCarrito.length > 0) {
+      <span class="contador">{{productosCarrito.length}} producto{{productosCarrito.length > 1 ? 's' : ''}}</span>
     }
   </div>
 
   <div class="containers">
     <div class="productos-container">
-      @if (productos && productos.length > 0) {
-        @for (item of productos; track item.idProducto) {
+      @if (productosCarrito && productosCarrito.length > 0) {
+        @for (item of productosCarrito; track item.Variante.id) {
           <div class="producto-row">
-            <div class="product-section" (click)="verProducto(item.Producto.id)">
+            <div class="product-section" (click)="verProducto(item.Variante.Producto!.id)">
               <div class="imagen-wrapper">
-                <img [src]="getPrimerImagen(item)" alt="{{item.Producto.nombre}}">
+                <img [src]="getPrimerImagen(item)" alt="{{item.Variante.Producto!.nombre}}">
               </div>
               <div class="data-container">
-                <h3 class="titles-main">{{item.Producto.nombre}}</h3>
+                <h3 class="titles-main">{{item.Variante.Producto!.nombre}}</h3>
                 <p class="cantidad">Cantidad: {{item.cantidad}}</p>
-                <p class="precio-unitario">${{item.Producto.precio}}</p>
+                <p class="precio-unitario">${{item.Variante.precio}}</p>
               </div>
             </div>
-            <button class="eliminar-btn" (click)="eliminarProducto(item.idProducto)" aria-label="Quitar del carrito">
+            <button class="eliminar-btn" (click)="eliminarProducto(item.Variante.idProducto!)" aria-label="Quitar del carrito">
               <span class="material-symbols-outlined">close</span>
             </button>
           </div>
@@ -37,12 +37,12 @@
       }
     </div>
 
-    @if (productos && productos.length > 0) {
+    @if (productosCarrito && productosCarrito.length > 0) {
       <div class="price-quantity-container">
         <p class="precio-total-label">Precio total</p>
         <p class="precio-total">${{precioTotal}}</p>
         <div class="resumen-divider"></div>
-        <p class="resumen-item">Productos: {{productos.length || 0}}</p>
+        <p class="resumen-item">Productos: {{productosCarrito.length || 0}}</p>
         <button (click)="comprarCarrito()" class="buy-button">Comprar ahora</button>
       </div>
     }

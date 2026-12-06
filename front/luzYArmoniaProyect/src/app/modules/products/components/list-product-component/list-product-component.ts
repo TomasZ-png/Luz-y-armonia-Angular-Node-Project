@@ -25,9 +25,7 @@ export class ListProductComponent implements OnInit{
     router = inject(Router);
     backImageUrl = environment.img_url
     exito: boolean = false;
-    private confirmationService = inject(ConfirmationService);
-    private messageService = inject(MessageService);
-    private productService = inject(ProductService);
+
     responsiveOptions: any[] | undefined;
 
     @Input() titulo: string = '';
@@ -65,45 +63,7 @@ export class ListProductComponent implements OnInit{
     'assets/no-image.png';
   }
 
-  activarMensajeAlertaDelete(producto:Producto){
-    this.confirmationService.confirm({
-      message: `¿Estas seguro de querer eliminar el producto: "<strong>${producto.nombre}</strong>"?`,
-      header: 'Confirmar eliminación',
-      icon: 'pi pi-exclamation-circle',
-      acceptLabel: 'Eliminar',
-      rejectLabel: 'Cancelar',
-      acceptButtonStyleClass:'p-button-danger',
-      rejectButtonStyleClass:'p-button-secondary',
 
-      accept: () => {
-        this.eliminarProducto(producto.id);
-      }
-    })
-  }
-
-  eliminarProducto(id:number | undefined){
-    if(!id) return;
-
-    this.productService.deleteProduct(id).subscribe({
-      next: () => {
-
-        this.exito = true;
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Exito',
-          detail: 'Producto eliminado exitosamente'
-        })
-
-      },
-      error: () => {
-        this.messageService.add({
-        severity: 'error',
-        summary: 'Error',
-        detail: 'No se pudo eliminar el producto'
-      });
-      }
-    })
-  }
 }
 
 

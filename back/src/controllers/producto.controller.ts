@@ -27,7 +27,7 @@ export class ProductoController{
                 miniDescripcion, variantes
             } = req.body;
 
-            // const variantesParseadas = JSON.parse(variantes);
+            const variantesParseadas = JSON.parse(variantes);
 
             const productData = {
                 nombre, 
@@ -39,12 +39,12 @@ export class ProductoController{
                 ancho: ancho ? Number(ancho) : null,
                 mililitros: mililitros ? Number(mililitros) : null,
 
-                premium: premium,
+                premium: req.body.premium === 'true',
                 
                 idTipoProducto: Number(idTipoProducto),
             }
 
-            const producto = await productoService.createProduct(productData, variantes, imagenes!);
+            const producto = await productoService.createProduct(productData, variantesParseadas, imagenes!);
             res.status(201).json({ message: 'Producto creado correctamente', producto: producto});
         } catch (error:any) {
             res.status(400).json({
@@ -68,16 +68,16 @@ export class ProductoController{
                 return res.status(404).json({message: 'Producto no encontrado'})
             }
 
-            const files = req.body.imagenes as Express.Multer.File[] | undefined;
+            const files = req.files as Express.Multer.File[] | undefined;
 
             
             const imagenes = (files ?? []).map(file => ({
                 url: `/uploads/productos/${file.filename}`
             }));
             
-            // if(!files?.length){
-            //     return res.status(400).json({message: 'Debe haber al menos una imagen.'});
-            // }
+            if(!files?.length){
+                return res.status(400).json({message: 'Debe haber al menos una imagen.'});
+            }
 
             const {
                 nombre, descripcion,

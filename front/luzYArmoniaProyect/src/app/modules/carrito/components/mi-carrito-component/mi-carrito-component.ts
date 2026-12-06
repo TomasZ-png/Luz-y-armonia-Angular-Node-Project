@@ -9,6 +9,7 @@ import { CompraService } from '../../../../api/services/compraService/compra.ser
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { Toast } from "primeng/toast";
 import { Compra } from '../../../products/interface/compra.interface';
+import { Variante } from '../../../products/interface/variante.interface';
 
 @Component({
   selector: 'app-mi-carrito-component',
@@ -26,7 +27,7 @@ export class MiCarritoComponent implements OnInit{
   private imageUrl = environment.img_url;
   private messageService = inject(MessageService);
   private compraExito = false;
-  productos: ProductoCarrito[] = [];
+  productosCarrito: ProductoCarrito[] = [];
   precioTotal: number = 0;
   idCompra!: number;
 
@@ -37,8 +38,7 @@ export class MiCarritoComponent implements OnInit{
   cargarCarrito(){
     this.carritoService.obtenerCarritoPorUsuario().subscribe({
       next: (data) => {
-        this.productos = data.Mi_Carrito_Producto || [];
-        console.log('Productos crudos:', JSON.stringify(this.productos, null, 2));
+        this.productosCarrito = data.Mi_Carrito_Producto || [];
 
         this.calcularTotalCarrito();
       },
@@ -48,40 +48,40 @@ export class MiCarritoComponent implements OnInit{
     })
   }
 
-  agregarProductoAlCarrito(id:number){
-    this.productoService.getProduct(id).subscribe({
-      next: (data) => {
-        const cantidadEnElCarrito = this.productos.find(p => p.idProducto === id)?.cantidad;
-        console.log('Cantidad en el carrito:', cantidadEnElCarrito);
-        if(cantidadEnElCarrito! < data.stock){
-          this.carritoService.agregarProductoAlCarrito(id, { cantidad: 1 }).subscribe({
-            next: (data) => {
-              console.log('Producto agregado al carrito: ', data);
-              this.cargarCarrito();
-            },
-            error: (error) => {
-              console.error('Error al agregar producto al carrito: ', error);
-            }
-          })
-        }
-      }
-    });
-  }
+  // agregarProductoAlCarrito(id:number){
+  //   this.productoService.getProduct(id).subscribe({
+  //     next: (data) => {
+  //       const cantidadEnElCarrito = this.productos.find(p => p.idVariante === id)?.cantidad;
+  //       console.log('Cantidad en el carrito:', cantidadEnElCarrito);
+  //       if(cantidadEnElCarrito! < data.stock){
+  //         this.carritoService.agregarProductoAlCarrito(id, { cantidad: 1 }).subscribe({
+  //           next: (data) => {
+  //             console.log('Producto agregado al carrito: ', data);
+  //             this.cargarCarrito();
+  //           },
+  //           error: (error) => {
+  //             console.error('Error al agregar producto al carrito: ', error);
+  //           }
+  //         })
+  //       }
+  //     }
+  //   });
+  // }
 
   calcularTotalCarrito(){
     let total:number = 0;
-      for(const producto of this.productos){
-        total += producto.Producto.precio * producto.cantidad;
+      for(const producto of this.productosCarrito){
+        total += producto.Variante.precio * producto.cantidad;
       }
       this.precioTotal = total;
       console.log('precio:' + total);
   }
 
   getPrimerImagen(productoCarrito: ProductoCarrito){
-    let producto: Producto = productoCarrito.Producto;
+    let variante: Variante = productoCarrito.Variante;
 
-    return producto.ImagenProducto?.length ?
-      this.imageUrl + producto.ImagenProducto[0].url :
+    return variante.Producto!.ImagenProducto?.length ?
+      this.imageUrl + variante.Producto!.ImagenProducto[0].url :
       'assets/no-image.png';
   }
 
@@ -114,7 +114,7 @@ export class MiCarritoComponent implements OnInit{
         this.redirectToVistaCompra(this.idCompra);
       },
       error: (error) => {
-        if(this.productos.length === 0){
+        if(this.productosCarrito.length === 0){
           this.messageService.add({
             severity: 'error',
             summary: 'Error',

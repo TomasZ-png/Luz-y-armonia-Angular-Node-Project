@@ -11,7 +11,7 @@
   }
   </label>
   <select id="tipo-producto" formControlName="idTipoProducto">
-    <option [ngValue]="null" disabled >-- Seleccione un producto --</option>
+    <option [ngValue]="null" disabled >-- Seleccione un tipo de producto --</option>
     @for(tipo of tiposDeProductos; track tipo.id){
       <option [value]="tipo.id">{{tipo.tipo}}</option>
     }
@@ -86,7 +86,7 @@
   </div>
   <!-- <input type="text" id="des" formControlName="descripcion" placeholder="Descripcion del producto"> -->
 
-  <div class="two-inputs">
+  <!-- <div class="two-inputs">
     <div class="labels-column">
       <label for="price">Precio:
         @if(isInvalid('precio')){
@@ -104,7 +104,7 @@
       </label>
       <input type="number" formControlName="stock" id="stck" placeholder="Stock del producto">
     </div>
-  </div>
+  </div> -->
 
   @if(mostrarTamanio){
     <div class="two-inputs">
@@ -139,6 +139,23 @@
     <label for="isPrem">Premium</label>
     <input type="checkbox" formControlName="premium" id="isPrem">
   </div>
+
+  @if(variantes.length){
+    <h2>Informacion de Aromas seleccionados</h2>
+    @for(item of variantesInfo; track item.variante.idAroma){
+        <h4>{{item.aroma.aroma}}</h4>
+        <div class="two-inputs">
+            <div class="labels-column">
+              <label for="precio">Precio:</label>
+              <input id="precio" type="number" [(ngModel)]="item.variante.precio" [ngModelOptions]="{standalone:true}">
+            </div>
+            <div class="labels-column">
+              <label for="stock">Stock:</label>
+              <input id="stock" type="number" [(ngModel)]="item.variante.stock" [ngModelOptions]="{standalone:true}">
+            </div>
+        </div>
+    }
+  }
 
   <button type="submit">
     {{modo === 'crear' ? 'Agregar' : 'Actualizar'}}

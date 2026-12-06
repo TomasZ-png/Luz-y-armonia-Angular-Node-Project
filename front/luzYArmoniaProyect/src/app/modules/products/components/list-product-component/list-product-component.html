@@ -67,7 +67,6 @@
               @if(admin){
                 <div class="admin-buttons">
                   <p-button (onClick)="redirectToUpdate(producto.id); $event.stopPropagation()" icon="pi pi-pencil" severity="warn"/>
-                  <p-button (onClick)="activarMensajeAlertaDelete(producto); $event.stopPropagation()" icon="pi pi-trash" severity="danger" />
                 </div>
               }
               <div class="img-container">
@@ -104,7 +103,6 @@
           @if(admin){
             <div class="admin-buttons">
               <p-button (onClick)="redirectToUpdate(producto.id); $event.stopPropagation()" icon="pi pi-pencil" severity="warn"/>
-              <p-button (onClick)="activarMensajeAlertaDelete(producto); $event.stopPropagation()" icon="pi pi-trash" severity="danger" />
             </div>
           }
           <div class="img-container">
@@ -116,7 +114,6 @@
           <h3 class="titles-main">{{producto.nombre}}</h3>
           <p class="description">{{producto.miniDescripcion}}</p>
           <div class="linea-separadora"></div>
-          <p class="product-price">${{producto.precio}}</p>
         </div>
       </div>
     }

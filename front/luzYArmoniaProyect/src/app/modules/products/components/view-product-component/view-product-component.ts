@@ -17,6 +17,8 @@ import { ImageModule } from 'primeng/image';
 import { RatingModule } from 'primeng/rating';
 import { ReseniaService } from '../../../../api/services/reseniaService/resenia.service';
 import { Resenia } from '../../interface/resenia.interface';
+import { Aroma } from '../../interface/aroma.interface';
+import { Variante } from '../../interface/variante.interface';
 
 @Component({
   selector: 'app-view-product-component',
@@ -40,7 +42,6 @@ imagenSeleccionada: ImagenProducto | null = null;
 private loginService = inject(LoginService);
 exito:boolean = false;
 exitoFavorito:boolean = false;
-private confirmationService = inject(ConfirmationService);
 private messageService = inject(MessageService);
 private carritoService = inject(CarritoService);
 private favoritoService = inject(FavoritoService);
@@ -59,6 +60,8 @@ calificacion: number = 0;
 comentarios: Resenia[] = [];
 yaPuntuado: boolean = false;
 puntuacionPromedio: number = 0;
+variantesDelProducto: Variante[] = [];
+varianteSeleccionada?: Variante;
 
 ngOnInit(): void {
   const id = Number(this.router.snapshot.paramMap.get('id'));
@@ -70,7 +73,6 @@ ngOnInit(): void {
     this.imagenSeleccionada = this.imagenesProducto?.[0] || null;
 
     this.productoSinStockDisponible();
-    this.cargarEstadoStock();
     this.cargarComentarios();
 
     this.favoritoService.productoEnFavoritos(this.productoSeleccionado.id!).subscribe({
@@ -79,26 +81,39 @@ ngOnInit(): void {
         console.log(this.favorito);
       }
     });
+
+    this.variantesDelProducto = producto.variantes ?? [];
+
+    if(this.variantesDelProducto.length){
+        this.varianteSeleccionada = this.variantesDelProducto[0];
+    }
+
   });
 }
 
-cargarEstadoStock(){
-  if(this.productoSeleccionado.stock > 5){
-    this.colorState = 'green';
-    this.messageState = 'En Stock';
-    this.iconState = 'check_circle';
-  }
-  else if(this.productoSeleccionado.stock <= 5 && this.productoSeleccionado.stock > 1){
-    this.colorState = 'orange';
-    this.messageState = 'Stock limitado';
-    this.iconState = 'info';
-  }
-  else if(this.productoSeleccionado.stock === 1){
-    this.colorState = 'red';
-    this.messageState = 'Última unidad';
-    this.iconState = 'warning';
-  }
+seleccionarVariante(variante: Variante){
+  this.varianteSeleccionada = variante;
+
+
 }
+
+// cargarEstadoStock(){
+//   if(this.productoSeleccionado.stock > 5){
+//     this.colorState = 'green';
+//     this.messageState = 'En Stock';
+//     this.iconState = 'check_circle';
+//   }
+//   else if(this.productoSeleccionado.stock <= 5 && this.productoSeleccionado.stock > 1){
+//     this.colorState = 'orange';
+//     this.messageState = 'Stock limitado';
+//     this.iconState = 'info';
+//   }
+//   else if(this.productoSeleccionado.stock === 1){
+//     this.colorState = 'red';
+//     this.messageState = 'Última unidad';
+//     this.iconState = 'warning';
+//   }
+// }
 
 mostrarImagenSeleccionada(id:number){
   this.imagenSeleccionada = this.imagenesProducto?.find(img => img.id === id) || null;
@@ -112,48 +127,6 @@ redirectToUpdate(id:number | undefined){
   this.routes.navigate([`/producto/modificar/${id}`]);
 }
 
-activarMensajeAlertaDelete(producto:Producto){
-
-    this.confirmationService.confirm({
-      message: `¿Estas seguro de querer eliminar el producto: "<strong>${producto.nombre}</strong>"?`,
-      header: 'Confirmar eliminación',
-      icon: 'pi pi-exclamation-circle',
-      acceptLabel: 'Eliminar',
-      rejectLabel: 'Cancelar',
-      acceptButtonStyleClass:'p-button-danger',
-      rejectButtonStyleClass:'p-button-secondary',
-
-      accept: () => {
-        this.eliminarProducto(producto.id);
-      }
-    })
-
-  }
-
-  eliminarProducto(id:number | undefined){
-    if(!id) return;
-
-    this.productoService.deleteProduct(id).subscribe({
-      next: () => {
-
-        this.exito = true;
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Exito',
-          detail: 'Producto eliminado exitosamente'
-        })
-
-      },
-      error: () => {
-        this.messageService.add({
-        severity: 'error',
-        summary: 'Error',
-        detail: 'No se pudo eliminar el producto'
-      });
-      }
-    })
-  }
-
   agregarProductoAlCarrito(id:number){
     this.productoService.getProduct(id).subscribe({
       next: (data) => {
@@ -163,7 +136,7 @@ activarMensajeAlertaDelete(producto:Producto){
             const cantidadEnElCarrito: number = productos.find((p: { idProducto: number;}) => p.idProducto === id)?.cantidad ?? 0;
             console.log('Cantidad en el carrito:', cantidadEnElCarrito);
             console.log('productos:', productos);
-            if(cantidadEnElCarrito! < data.stock){
+            if(cantidadEnElCarrito! < this.varianteSeleccionada!.stock){
               this.carritoService.agregarProductoAlCarrito(id, { cantidad: this.cantidadSeleccionada }).subscribe({
                 next: (data) => {
                   console.log('Producto agregado al carrito: ', data);
@@ -221,13 +194,13 @@ activarMensajeAlertaDelete(producto:Producto){
   }
 
   productoSinStockDisponible(){
-    if(this.productoSeleccionado.stock === 0){
+    if(this.varianteSeleccionada!.stock === 0){
       this.sinStock = true;
     }
   }
 
   comprarProducto(idProducto:number){
-    if(this.cantidadSeleccionada < 1 || this.cantidadSeleccionada > this.productoSeleccionado.stock){
+    if(this.cantidadSeleccionada < 1 || this.cantidadSeleccionada > this.varianteSeleccionada!.stock){
       this.messageService.add({
         severity: 'error',
         summary: 'Error',
@@ -295,7 +268,7 @@ activarMensajeAlertaDelete(producto:Producto){
   }
 
   aumentarCantidad(){
-    if(this.cantidadSeleccionada < this.productoSeleccionado.stock) {
+    if(this.cantidadSeleccionada < this.varianteSeleccionada!.stock) {
       this.cantidadSeleccionada++
     }
   }

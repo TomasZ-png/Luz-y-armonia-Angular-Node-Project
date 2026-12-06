@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, inject } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, Validators, FormsModule } from '@angular/forms';
 import { ImagenProducto, Producto } from '../../interface/product.interface';
 import { Aroma } from '../../interface/aroma.interface';
 import { AromaService } from '../../../../api/services/aromaService/aroma.service';
@@ -7,10 +7,11 @@ import { TipoProducto } from '../../interface/tipoProducto.interface';
 import { TipoProductoService } from '../../../../api/services/tipoProductoSerive/tipoProducto.service';
 import { Button } from "primeng/button";
 import { environment } from '../../../../../environments/environment';
+import { Variante } from '../../interface/variante.interface';
 
 @Component({
   selector: 'app-form-products-component',
-  imports: [ReactiveFormsModule, Button],
+  imports: [ReactiveFormsModule, Button, FormsModule],
   templateUrl: './form-products-component.html',
   styleUrl: './form-products-component.css',
 })
@@ -32,14 +33,25 @@ export class FormProductsComponent implements OnInit, OnChanges{
   imagenesParaMostrar: {url:string; esNueva:boolean; id?:number, file?:File}[] = [];
   imagenesEliminadas: number[] = [];
   private backImageUrl = `${environment.img_url}`;
-  aromasSeleccionados: number[] = [];
+  variantes: Variante[] = [];
 
   onAromaChange(event: any, aroma: Aroma){
     if(event.target.checked){
-      this.aromasSeleccionados.push(aroma.id);
+      this.variantes.push({
+        idAroma: aroma.id,
+        precio: 0,
+        stock: 0
+      });
     } else {
-      this.aromasSeleccionados = this.aromasSeleccionados.filter(id => id !== aroma.id)
+      this.variantes = this.variantes.filter(v => v.idAroma !== aroma.id);
     }
+  }
+
+  get variantesInfo(){
+    return this.variantes.map(v => ({
+      variante: v,
+      aroma: this.aromas.find(a => a.id === v.idAroma)!
+    }))
   }
 
   formProduct = this.fb.group({
@@ -49,12 +61,10 @@ export class FormProductsComponent implements OnInit, OnChanges{
     duracion: ['', [Validators.required]],
     material: ['', [Validators.required]],
     descripcion: ['', [Validators.required]],
-    precio: [null as Number | null, [Validators.required]],
-    stock: [null as Number | null, [Validators.required]],
     alto: [null as Number | null],
     ancho: [null as Number | null],
     mililitros: [null as Number | null],
-    premium: [false, [Validators.required]]
+    premium: [false, [Validators.required]],
   })
 
   ngOnInit(): void {
@@ -72,7 +82,7 @@ export class FormProductsComponent implements OnInit, OnChanges{
         if(!id) return;
 
         const idNumber = Number(id);
-        const tipoProductoElegido = this.tiposDeProductos.find(tp => tp.id === idNumber)
+        const tipoProductoElegido = this.tiposDeProductos.find(tp => tp.id === idNumber);
 
         if(!tipoProductoElegido) return;
 
@@ -91,8 +101,6 @@ export class FormProductsComponent implements OnInit, OnChanges{
           this.formProduct.patchValue({
             nombre: this.producto.nombre,
             descripcion: this.producto.descripcion,
-            precio: this.producto.precio,
-            stock: this.producto.stock,
             alto: this.producto.alto,
             miniDescripcion: this.producto.miniDescripcion,
             duracion: this.producto.duracion,
@@ -113,10 +121,6 @@ export class FormProductsComponent implements OnInit, OnChanges{
                 esNueva: false
               })
             );
-
-            if(this.producto.aromas){
-              this.aromasSeleccionados = this.producto.aromas.map(a => a.id);
-            }
 
             // Asegurar que al cargar el producto en edición se ajusten los validators
             this.aplicarTipoProductoEnFormulario();
@@ -151,8 +155,14 @@ export class FormProductsComponent implements OnInit, OnChanges{
     const formValue = this.formProduct.value;
 
     Object.entries(formValue).forEach(([key, value]) => {
+      if(key === 'variantes'){
+        return;
+      }
+
       if(value !== null && value !== undefined){
-        formData.append(key, value.toString());
+        console.log(key, value, typeof value);
+
+        formData.append(key, String(value));
       }
     });
 
@@ -172,14 +182,15 @@ export class FormProductsComponent implements OnInit, OnChanges{
       formData.append('imagenesEliminadas[]', id.toString());
     })
 
-    if(this.aromasSeleccionados.length === 0){
+    if(this.variantes.length === 0){
       alert('Selecciona al menos un aroma');
       return;
     }
 
-    this.aromasSeleccionados.forEach(id => {
-      formData.append('idAromas[]', id.toString())
-    });
+    formData.append(
+      'variantes',
+      JSON.stringify(this.variantes)
+    );
 
     this.submitForm.emit(formData as any);
   }
@@ -190,7 +201,6 @@ export class FormProductsComponent implements OnInit, OnChanges{
     this.formProduct.get('mililitros')?.clearValidators();
 
     this.formProduct.get('mililitros')?.reset(null);
-
     this.actualizarValidaciones();
   }
 

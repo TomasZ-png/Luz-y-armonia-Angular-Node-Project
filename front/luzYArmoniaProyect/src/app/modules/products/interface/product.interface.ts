@@ -1,14 +1,12 @@
 import { Tipo_de_productos } from './../../../../../../../back/node_modules/.prisma/client/index.d';
 import { Aroma } from "./aroma.interface"
 import { TipoProducto } from "./tipoProducto.interface"
+import { Variante } from './variante.interface';
 
 export interface Producto {
   id?: number,
   nombre: string,
   descripcion: string,
-  idAroma: number,
-  precio: number,
-  stock: number,
   alto: number | null,
   ancho: number | null,
   mililitros: number | null,
@@ -20,9 +18,10 @@ export interface Producto {
   premium: boolean | null,
   idTipoProducto: number,
   Tipo_de_productos?: TipoProducto,
-  aromas?: Aroma[],
   puntuacionTotal: number,
   cantidadResenias: number,
+
+  variantes?: Variante[],
 
   ImagenProducto?: ImagenProducto[]
 }

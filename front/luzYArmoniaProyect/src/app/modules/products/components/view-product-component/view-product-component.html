@@ -48,7 +48,7 @@
         </div>
         <div class="price-section">
           <div>
-            <p class="price">${{productoSeleccionado.precio}}</p>
+            <p class="price">${{varianteSeleccionada!.precio}}</p>
             <p class="envio">Precio por unidad • Envío gratis en compras mayores a $50.000</p>
           </div>
         </div>
@@ -56,10 +56,19 @@
           <span class="material-symbols-outlined">
             {{iconState}}
           </span>
-          <p>{{messageState}} - {{productoSeleccionado.stock}} {{productoSeleccionado.stock === 1 ? 'unidad disponible' : 'unidades disponibles'}}</p>
+          <p>{{messageState}} - {{varianteSeleccionada!.stock}} {{varianteSeleccionada!.stock === 1 ? 'unidad disponible' : 'unidades disponibles'}}</p>
         </div>
-
       </div>
+
+      <div class="aromas">
+        <label for="">Aromas</label>
+        <select name="" id="">
+        @for(variante of variantesDelProducto; track variante.id ){
+          <option>{{variante.Aroma!.aroma}}</option>
+        }
+      </select>
+      </div>
+
       <div class="secondary-section">
         @if(!isAdmin()){
           <label for="quantity">Cantidad:</label>
@@ -69,7 +78,6 @@
               id="quantity"
               type="number"
               min="1"
-              [max]="productoSeleccionado.stock"
               [(ngModel)]="cantidadSeleccionada"
             />
             <button class="btn-qnty-plus" (click)="aumentarCantidad()">+</button>
@@ -102,7 +110,6 @@
         } @else {
           <div class="admin-section">
             <p-button (onClick)="redirectToUpdate(productoSeleccionado.id)" icon="pi pi-pencil" severity="warn" />
-            <p-button (onClick)="activarMensajeAlertaDelete(productoSeleccionado)" icon="pi pi-trash" severity="danger" />
           </div>
         }
       </div>

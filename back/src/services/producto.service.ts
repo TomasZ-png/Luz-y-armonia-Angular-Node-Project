@@ -115,7 +115,7 @@ export class ProductoService {
                     }
                 });
             }
-console.log(variantes);
+            
             for(const variante of variantes){
                 if(variante.id){
                     await tx.varianteProducto.update({

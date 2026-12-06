@@ -59,6 +59,13 @@ export class MiCarritoRepository{
         })
     }
 
+    async actualizarCantidad(idCarrito:number, idVariante:number, cantidad:number){
+        return await prisma.mi_Carrito_Producto.update({
+            where: { idCarrito_idVariante: { idCarrito, idVariante } },
+            data: { cantidad }
+        })
+    }
+
     async eliminarProductoDelCarrito(idCarrito:number, idVariante:number){
         return await prisma.mi_Carrito_Producto.deleteMany({
             where: { idCarrito, idVariante }

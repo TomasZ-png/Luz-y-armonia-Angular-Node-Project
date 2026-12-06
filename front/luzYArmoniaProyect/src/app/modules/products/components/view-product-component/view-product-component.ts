@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, HostListener, inject, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TitleCasePipe } from '@angular/common';
 import { ImagenProducto, Producto } from '../../interface/product.interface';
@@ -13,7 +13,6 @@ import { FavoritoService } from '../../../../api/services/favoritoService/favori
 import { CompraService } from '../../../../api/services/compraService/compra.service';
 import { Compra } from '../../interface/compra.interface';
 import { FormsModule } from '@angular/forms';
-import { ImageModule } from 'primeng/image';
 import { RatingModule } from 'primeng/rating';
 import { ReseniaService } from '../../../../api/services/reseniaService/resenia.service';
 import { Resenia } from '../../interface/resenia.interface';
@@ -27,14 +26,14 @@ function mensajeError(err: any, porDefecto: string): string {
 
 @Component({
   selector: 'app-view-product-component',
-  imports: [Toast, ConfirmDialog, FormsModule, ImageModule, RatingModule, RouterLink, TitleCasePipe],
+  imports: [Toast, ConfirmDialog, FormsModule, RatingModule, RouterLink, TitleCasePipe],
   templateUrl: './view-product-component.html',
   styleUrl: './view-product-component.css',
   standalone: true,
   providers: [ConfirmationService, MessageService],
 })
 
-export class ViewProductComponent implements OnInit{
+export class ViewProductComponent implements OnInit, OnDestroy{
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -177,6 +176,60 @@ export class ViewProductComponent implements OnInit{
     }
   }
 
+  // ---------- Visor de fotos en grande ----------
+
+  /** Posición de la foto abierta en el visor (null = cerrado). */
+  visor: number | null = null;
+  private toqueX = 0;
+
+  abrirVisor(): void {
+    if(!this.imagenesProducto.length) return;
+    const i = this.imagenesProducto.findIndex(img => img.id === this.imagenSeleccionada?.id);
+    this.visor = i >= 0 ? i : 0;
+    document.body.style.overflow = 'hidden';
+  }
+
+  cerrarVisor(): void {
+    if(this.visor !== null) this.imagenSeleccionada = this.imagenesProducto[this.visor] ?? this.imagenSeleccionada;
+    this.visor = null;
+    document.body.style.overflow = '';
+  }
+
+  siguienteFoto(evento?: Event): void {
+    evento?.stopPropagation();
+    if(this.visor === null) return;
+    this.visor = (this.visor + 1) % this.imagenesProducto.length;
+  }
+
+  anteriorFoto(evento?: Event): void {
+    evento?.stopPropagation();
+    if(this.visor === null) return;
+    this.visor = (this.visor - 1 + this.imagenesProducto.length) % this.imagenesProducto.length;
+  }
+
+  tocarInicio(e: TouchEvent): void {
+    this.toqueX = e.changedTouches[0].clientX;
+  }
+
+  /** Deslizar el dedo hacia los costados cambia de foto. */
+  tocarFin(e: TouchEvent): void {
+    const diferencia = e.changedTouches[0].clientX - this.toqueX;
+    if(Math.abs(diferencia) < 50) return;
+    if(diferencia < 0) this.siguienteFoto(); else this.anteriorFoto();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  teclado(e: KeyboardEvent): void {
+    if(this.visor === null) return;
+    if(e.key === 'Escape') this.cerrarVisor();
+    else if(e.key === 'ArrowRight') this.siguienteFoto();
+    else if(e.key === 'ArrowLeft') this.anteriorFoto();
+  }
+
+  ngOnDestroy(): void {
+    document.body.style.overflow = '';
+  }
+
   mostrarImagenSeleccionada(id:number){
     this.imagenSeleccionada = this.imagenesProducto.find(img => img.id === id) || null;
   }
@@ -199,6 +252,11 @@ export class ViewProductComponent implements OnInit{
       return true;
     }
     return false;
+  }
+
+  /** Baja hasta la sección de reseñas (el href="#..." mandaba al inicio por el router). */
+  irAResenias(): void {
+    document.getElementById('resenias')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   agregarProductoAlCarrito(){

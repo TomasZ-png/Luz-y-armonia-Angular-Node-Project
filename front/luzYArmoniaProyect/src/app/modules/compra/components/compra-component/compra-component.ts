@@ -3,11 +3,16 @@ import { Producto } from '../../../products/interface/product.interface';
 import { Compra, CompraProducto } from '../../../products/interface/compra.interface';
 import { environment } from '../../../../../environments/environment';
 import { CompraService } from '../../../../api/services/compraService/compra.service';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { MessageService } from 'primeng/api';
+import { Toast } from 'primeng/toast';
+import { CarritoService } from '../../../../api/services/carritoService/carritoService.service';
 
 @Component({
   selector: 'app-compra-component',
-  imports: [],
+  imports: [Toast],
+  providers: [MessageService],
   templateUrl: './compra-component.html',
   styleUrl: './compra-component.css',
 })
@@ -17,6 +22,10 @@ export class CompraComponent implements OnInit {
   private imageUrl = environment.img_url;
   private compraService = inject(CompraService);
   private routes = inject(Router);
+  private carritoService = inject(CarritoService);
+  private messageService = inject(MessageService);
+  /** Id de la compra que se está volviendo a pedir (para deshabilitar el botón). */
+  recomprando: number | null = null;
   comprasOrdenadas: Compra[] = [];
   icono: string = '';
   color: string = '';
@@ -50,6 +59,37 @@ export class CompraComponent implements OnInit {
 
   formatearFecha(fecha: Date) {
     return new Date(fecha).toLocaleDateString('es-AR');
+  }
+
+  /**
+   * Agrega al carrito los mismos productos y cantidades de una compra anterior.
+   * El servidor valida stock y disponibilidad de cada uno; los que no se puedan se avisan.
+   */
+  comprarDeNuevo(compra: Compra): void {
+    const items = (compra.productos ?? []).filter(p => p.idVariante && p.cantidad > 0);
+    if (!items.length || this.recomprando !== null) return;
+
+    this.recomprando = compra.id;
+    forkJoin(items.map(item =>
+      this.carritoService.agregarProductoAlCarrito(item.idVariante, { cantidad: item.cantidad }).pipe(
+        map(() => ({ ok: true, item, motivo: '' })),
+        catchError(err => of({ ok: false, item, motivo: err?.error?.message ?? err?.error?.error ?? '' })),
+      )
+    )).subscribe(resultados => {
+      this.recomprando = null;
+      const agregados = resultados.filter(r => r.ok).length;
+      const fallidos = resultados.filter(r => !r.ok);
+
+      if (!agregados) {
+        this.messageService.add({ severity: 'error', summary: 'No se pudo repetir la compra', detail: fallidos[0]?.motivo || 'Esos productos ya no están disponibles.' });
+        return;
+      }
+      if (fallidos.length) {
+        const nombres = fallidos.map(f => f.item.producto?.nombre ?? 'un producto').join(', ');
+        this.messageService.add({ severity: 'warn', summary: 'Agregamos casi todo', detail: `No pudimos agregar: ${nombres} (sin stock o ya no disponible).`, life: 6000 });
+      }
+      this.routes.navigate(['/carrito']);
+    });
   }
 
   redirectToVistaCompra(idCompra:number){

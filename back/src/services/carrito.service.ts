@@ -39,6 +39,25 @@ export class CarritoService {
         return await this.carritoRepository.agregarProductoAlCarrito(carrito.id, varianteId, cantidad);
     }
 
+    /** Fija la cantidad de un producto que ya está en el carrito (no suma: reemplaza). */
+    async actualizarCantidad(userId: number, varianteId: number, cantidadPedida: any){
+        const cantidad = parsearCantidad(cantidadPedida);
+        const carrito = await this.obtenerOCrearCarrito(userId);
+
+        const item = await this.carritoRepository.getItem(carrito.id, varianteId);
+        if(!item) throw new Error('Ese producto no está en tu carrito');
+
+        const variante = await this.varianteRepository.getVarianteById(varianteId);
+        if(!variante || !varianteActiva(variante)) {
+            throw new Error('El producto no está disponible');
+        }
+        if(cantidad > variante.stock){
+            throw new Error(`Solo hay ${variante.stock} unidad(es) disponibles de este aroma`);
+        }
+
+        return await this.carritoRepository.actualizarCantidad(carrito.id, varianteId, cantidad);
+    }
+
     async eliminarProductoDelCarrito(userId:number, varianteId:number){
         const carrito = await this.obtenerOCrearCarrito(userId);
         return await this.carritoRepository.eliminarProductoDelCarrito(carrito.id, varianteId);

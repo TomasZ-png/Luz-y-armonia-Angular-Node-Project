@@ -18,7 +18,9 @@ export class HeaderComponent implements OnInit{
   private router = inject(Router);
   usuario: string | null = null;
   admin = false;
-  cantidadProductoCarrito = 0;
+  get cantidadProductoCarrito(): number {
+    return this.carritoService.cantidad();
+  }
   menuAbierto: 'agregar' | 'usuario' | null = null;
 
   get inicial(): string {
@@ -55,11 +57,8 @@ export class HeaderComponent implements OnInit{
   }
 
   calcularCantidadDeProductoDelCarrito(){
-    this.carritoService.obtenerCarritoPorUsuario().subscribe({
-      next: (data) => {
-        this.cantidadProductoCarrito = data?.Mi_Carrito_Producto?.length || 0;
-      }
-    })
+    // El servicio guarda el número y lo actualiza solo.
+    this.carritoService.obtenerCarritoPorUsuario().subscribe();
   }
 
   goToHome(){

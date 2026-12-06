@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
 import { ProductoRepository } from "../repository/producto.repository";
 import { ESTADO, estadoProducto, estadoVariante } from "./estados";
+import { CampoBuscable, puntuar, tokenizar } from "./busqueda";
 
 export interface VarianteInput {
     id?: number;
@@ -358,20 +359,44 @@ export class ProductoService {
         return product;
     }
 
+    /**
+     * Búsqueda tolerante: ignora tildes y mayúsculas, plurales y errores de tipeo, y entiende sinónimos
+     * (ver busqueda.ts). Devuelve los productos ordenados del que mejor coincide al que menos.
+     */
     async getProductByNameOrAromaOrProduct(valor:string, incluirInactivos = false){
-        const valorLimpio = valor.toLowerCase().trim();
-
-        const palabrasBasura = ["de","la","el","y","con","para"];
-        const palabras = valorLimpio
-            .split(/\s+/)
-            .filter(p => !palabrasBasura.includes(p) && p.length > 1)
-            .slice(0, 10);
+        const palabras = tokenizar(valor.slice(0, 100)).slice(0, 10);
 
         if(palabras.length === 0){
             return [];
         }
 
-        return await this.productoRepository.buscarProductosConPalabras(palabras, incluirInactivos);
+        const productos = await this.productoRepository.getAll(incluirInactivos);
+
+        const puntuados = productos.map(producto => {
+            const campos: CampoBuscable[] = [
+                { texto: producto.nombre, peso: 3 },
+                { texto: producto.Tipo_de_productos?.tipo ?? '', peso: 2 },
+                { texto: producto.VarianteProducto.map(v => v.Aroma?.aroma ?? '').join(' '), peso: 2.5 },
+                { texto: producto.miniDescripcion ?? '', peso: 1 },
+                { texto: producto.material ?? '', peso: 0.8 },
+                { texto: producto.descripcion ?? '', peso: 0.5 },
+            ];
+            if(producto.premium) campos.push({ texto: 'premium', peso: 1 });
+            return {
+                producto,
+                exacto: puntuar(palabras, campos, true),
+                parcial: puntuar(palabras, campos, false),
+            };
+        });
+
+        // Primero los que coinciden con todo lo escrito; si no hay ninguno, los que coinciden con parte.
+        const conTodo = puntuados.filter(p => p.exacto > 0);
+        const elegidos = conTodo.length ? conTodo.map(p => ({ producto: p.producto, puntaje: p.exacto }))
+                                       : puntuados.filter(p => p.parcial > 0).map(p => ({ producto: p.producto, puntaje: p.parcial }));
+
+        return elegidos
+            .sort((a, b) => b.puntaje - a.puntaje)
+            .map(e => e.producto);
     }
 
     async getAllProducts(incluirInactivos = false){

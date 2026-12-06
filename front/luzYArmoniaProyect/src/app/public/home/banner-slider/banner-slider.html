@@ -1,0 +1,61 @@
+@if (banners.length) {
+  <section class="slider" aria-roledescription="carrusel" aria-label="Promociones"
+           (mouseenter)="pausar(true)" (mouseleave)="pausar(false)"
+           (touchstart)="alTocar($event)" (touchend)="alSoltar($event)">
+    @for (banner of banners; track banner.id; let i = $index) {
+      <div class="slide" [class.visible]="i === actual" [attr.aria-hidden]="i !== actual">
+        <img [src]="imgUrl + banner.imagen" [alt]="banner.titulo || 'Promoción'"
+             [attr.loading]="i === 0 ? 'eager' : 'lazy'">
+        @if (banner.titulo || banner.subtitulo || banner.textoBoton) {
+          <div class="texto">
+            @if (banner.titulo) { <h2>{{banner.titulo}}</h2> }
+            @if (banner.subtitulo) { <p>{{banner.subtitulo}}</p> }
+            @if (banner.textoBoton && banner.enlace) {
+              <a class="btn btn-primario" [routerLink]="banner.enlace" [tabindex]="i === actual ? 0 : -1">
+                {{banner.textoBoton}}
+                <span class="material-symbols-outlined">arrow_forward</span>
+              </a>
+            }
+          </div>
+        } @else if (banner.enlace) {
+          <!-- Sin textos: toda la imagen es el link -->
+          <a class="link-completo" [routerLink]="banner.enlace" [attr.aria-label]="'Ver promoción'"
+             [tabindex]="i === actual ? 0 : -1"></a>
+        }
+      </div>
+    }
+
+    @if (banners.length > 1) {
+      <button type="button" class="flecha atras" (click)="anterior()" aria-label="Anterior">
+        <i class="pi pi-chevron-left"></i>
+      </button>
+      <button type="button" class="flecha adelante" (click)="siguiente()" aria-label="Siguiente">
+        <i class="pi pi-chevron-right"></i>
+      </button>
+      <div class="puntos">
+        @for (banner of banners; track banner.id; let i = $index) {
+          <button type="button" [class.activo]="i === actual" (click)="ir(i)"
+                  [attr.aria-label]="'Ir a la promoción ' + (i + 1)"></button>
+        }
+      </div>
+    }
+  </section>
+} @else if (cargado) {
+  <!-- Portada por defecto mientras no haya promociones cargadas -->
+  <section class="portada">
+    <div class="portada-texto">
+      <span class="eyebrow">Velas y aromas artesanales</span>
+      <h1>Aromatizá e iluminá tus momentos</h1>
+      <p>Hechos a mano, con fragancias que transforman tu casa en un hogar.</p>
+      <a class="btn btn-primario" href="#productos">
+        Ver productos
+        <span class="material-symbols-outlined">arrow_downward</span>
+      </a>
+    </div>
+    <div class="portada-decoracion" aria-hidden="true">
+      <img src="assets/images/Orquidea-Negra.png" alt="" class="portada-logo">
+    </div>
+  </section>
+} @else {
+  <div class="slider esqueleto"></div>
+}

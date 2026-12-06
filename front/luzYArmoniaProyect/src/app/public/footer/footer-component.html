@@ -1,32 +1,35 @@
-<footer >
-  <div class="brand-section">
-      <div class="titulo-container">
-      <img src="assets/images/Orquidea-Negra.png" alt="">
-      <h2 class="titles-main">Luz y Armonía</h2>
+<footer class="footer">
+  <div class="footer-contenido">
+    <div class="footer-marca">
+      <div class="marca">
+        <img src="assets/images/Orquidea-Negra.png" alt="">
+        <span class="marca-nombre">Luz y Armonía</span>
+      </div>
+      <p class="frase">El placer de potenciar al máximo tus sentidos, con nuestras fragancias.</p>
+      <p class="ubicacion">
+        <span class="material-symbols-outlined">location_on</span>
+        Buenos Aires, Argentina
+      </p>
     </div>
-    <p class="descripcion">"El placer de potenciar al máximo de tus sentidos, es con nuestras fragancias..."</p>
-    <p class="ubication">
-      <span style="font-size: 18px;" class="material-symbols-outlined">
-        location_on
-      </span> Buenos Aires, Argentina.</p>
+
+    <div class="footer-columna">
+      <h3>Información</h3>
+      <a routerLink="/informacion/sobre-nosotros">Sobre nosotros</a>
+      <a routerLink="/informacion/preguntas-frecuentes">Preguntas frecuentes</a>
+      <a routerLink="/informacion/preguntas-frecuentes">Envíos y medios de pago</a>
+    </div>
+
+    <div class="footer-columna">
+      <h3>Seguinos</h3>
+      <div class="redes">
+        <a [href]="whatsapp" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="pi pi-whatsapp"></i></a>
+        <a [href]="instagram" target="_blank" rel="noopener" aria-label="Instagram"><i class="pi pi-instagram"></i></a>
+        <a [href]="facebook" target="_blank" rel="noopener" aria-label="Facebook"><i class="pi pi-facebook"></i></a>
+      </div>
+    </div>
   </div>
 
-  <div class="information-section">
-    <h3 class="title">Información</h3>
-    <ul>
-      <li (click)="goToAboutUs()">Acerca de nosotros</li>
-      <li (click)="goToPreguntas()">Preguntas frecuentes</li>
-      <li>Métodos de pago</li>
-      <li>Donde encontrarnos</li>
-    </ul>
-  </div>
-
-  <div class="social-media-container">
-    <h3 class="title">Redes Sociales</h3>
-    <div class="social-media-section">
-      <i (click)="goToWhatsApp()" class="pi pi-whatsapp"></i>
-      <i (click)="goToInstagram()" class="pi pi-instagram"></i>
-      <i (click)="goToFacebook()" class="pi pi-facebook"></i>
-    </div>
+  <div class="footer-pie">
+    © {{anio}} Luz y Armonía · Hecho a mano con amor
   </div>
 </footer>

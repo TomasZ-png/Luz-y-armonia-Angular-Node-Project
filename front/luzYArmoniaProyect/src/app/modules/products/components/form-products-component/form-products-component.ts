@@ -5,13 +5,13 @@ import { Aroma } from '../../interface/aroma.interface';
 import { AromaService } from '../../../../api/services/aromaService/aroma.service';
 import { TipoProducto } from '../../interface/tipoProducto.interface';
 import { TipoProductoService } from '../../../../api/services/tipoProductoSerive/tipoProducto.service';
-import { Button } from "primeng/button";
+import { TitleCasePipe } from "@angular/common";
 import { environment } from '../../../../../environments/environment';
 import { Variante } from '../../interface/variante.interface';
 
 @Component({
   selector: 'app-form-products-component',
-  imports: [ReactiveFormsModule, Button, FormsModule],
+  imports: [ReactiveFormsModule, FormsModule, TitleCasePipe],
   templateUrl: './form-products-component.html',
   styleUrl: './form-products-component.css',
 })

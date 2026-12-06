@@ -1,207 +1,204 @@
-nav{
-  background-color: rgb(244, 166, 192);
-  width: 100%;
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--rosa-pastel);
+  box-shadow: 0 2px 14px rgba(110, 79, 63, 0.08);
 }
 
-.nav-container{
+.header-contenido {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 10px 24px;
   display: flex;
   align-items: center;
-  justify-content: space-around;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.title{
-  cursor: pointer;
-}
-
-
-.brand-container a {
-  text-decoration: none;
-  color: white;
-}
-
-.items-nav{
+.marca {
   display: flex;
-  gap: 15px;
-  cursor: pointer;
-}
-
-.items-nav li a{
+  align-items: center;
+  gap: 10px;
   text-decoration: none;
 }
 
-.login{
-  color: white;
+.marca-nombre {
+  font-family: var(--fuente-titulos);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--texto);
+  white-space: nowrap;
 }
 
-.header{
-  color: white;
-}
-
-.items-nav li{
-  list-style: none;
-  border-radius: 5px;
-  padding: 5px;
-  transition: 0.2s ease-in-out;
-}
-
-.items-nav li:hover{
-  background: rgba(255, 255, 255, 0.2);
-}
-
-
-.item-nav a{
+.nav {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
-.dropdown-container {
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fuente-texto);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--transicion);
+}
+
+.nav-link:hover,
+.nav-link.activo,
+.menu.abierto > .nav-link {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.nav-link .material-symbols-outlined {
+  font-size: 22px;
+}
+
+.contador {
+  position: absolute;
+  top: 2px;
+  left: 26px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--rosa-fuerte);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--rosa-fuerte);
+  font-weight: 600;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-transform: uppercase;
+}
+
+.btn-chico {
+  padding: 9px 18px;
+  font-size: 14px;
+  box-shadow: none;
+}
+
+/* ---------- Menús desplegables (se abren con click, también en el celular) ---------- */
+.menu {
   position: relative;
 }
 
-.arrow {
-  transition: transform 0.3s ease;
+.flecha {
+  font-size: 18px !important;
+  transition: transform var(--transicion);
 }
 
-.dropdown-menu {
+.menu.abierto .flecha {
+  transform: rotate(180deg);
+}
+
+.menu-lista {
   position: absolute;
-  top: calc(100% + 0.5rem);
+  top: calc(100% + 8px);
   right: 0;
+  min-width: 200px;
+  padding: 6px;
   background: #fff;
-  border: solid palevioletred 1px;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-  min-width: 220px;
+  border: 1px solid var(--arena-borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-hover);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-10px);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  overflow: hidden;
-  z-index: 9999;
+  transform: translateY(-6px);
+  transition: opacity var(--transicion), transform var(--transicion), visibility var(--transicion);
+  z-index: 10;
 }
 
-.dropdown-container:hover .dropdown-menu {
+.menu.abierto .menu-lista {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
 }
 
-.dropdown-container:hover .arrow {
-  transform: rotate(180deg);
-}
-
-.dropdown-menu ul {
-  list-style: none;
-  margin: 0;
-  padding: 0.5rem 0;
-}
-
-.dropdown-item {
-  transition: background 0.2s ease;
-}
-
-.dropdown-item a {
+.menu-lista a,
+.menu-lista button {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1.25rem;
-  color: #333;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--radio-chico);
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fuente-texto);
+  font-size: 14px;
+  text-align: left;
   text-decoration: none;
-  transition: all 0.2s ease;
   cursor: pointer;
 }
 
-.dropdown-item a:hover {
-  background: linear-gradient(90deg, #fff0f3 0%, #ffe6eb 100%);
-  color: #ff5e7a;
+.menu-lista a:hover,
+.menu-lista button:hover {
+  background: var(--rosa-claro);
+  color: var(--rosa-fuerte);
 }
 
-.dropdown-item a .material-symbols-outlined {
-  font-size: 1.2rem;
-  color: #ffb6c1;
-  transition: color 0.2s ease;
+.menu-lista .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--caramelo);
 }
 
-.dropdown-item a:hover .material-symbols-outlined {
-  color: #ff5e7a;
+.menu-rol {
+  margin: 4px 12px 6px;
+  font-size: 12px;
+  color: var(--texto-suave);
 }
 
-.dropdown-item:not(:last-child) {
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.contador-carrito{
-  background-color: white;
-  color: palevioletred;
-  padding: 5px;
-  border-radius: 50px;
-  object-fit: fill;
-  height: 19px;
-  display: flex;
-  align-items: center;
-  font-weight: 600;
-}
-
-@media (max-width: 768px) {
-  .nav-container {
-    gap: 1rem;
+/* ---------- Celular: solo íconos ---------- */
+@media (max-width: 760px) {
+  .header-contenido {
+    padding: 8px 14px;
   }
 
-
-
-  .items-nav {
-    flex-wrap: wrap;
-    justify-content: center;
+  .marca-nombre {
+    font-size: 20px;
   }
 
-  .nav-list {
-    padding: 0.5rem 0.75rem;
-    font-size: 0.9rem;
+  .nav-texto {
+    display: none;
   }
 
-  .dropdown-menu {
-    right: auto;
-    left: 50%;
-    transform: translateX(-50%) translateY(-10px);
+  .nav-link {
+    padding: 8px;
   }
 
-  .dropdown-container:hover .dropdown-menu {
-    transform: translateX(-50%) translateY(0);
-  }
-
-  /* Al reducir pantalla: ocultar textos en el nav y dejar solo los iconos */
-  .nav-list {
-    font-size: 0; /* oculta el texto heredado */
-  }
-
-  /* Restaurar tamaño solo para los iconos y el contador */
-  .nav-list .material-symbols-outlined,
-  .nav-list .contador-carrito {
-    font-size: 1.5rem;
-    line-height: 1;
-  }
-
-  .header .contador-carrito{
-    font-size: 14px;
-  }
-
-  /* Reducir el gap para que los iconos queden más compactos */
-  .item-nav a {
-    gap: 0.1rem;
+  .usuario .flecha {
+    display: none;
   }
 }
 
-@media (max-width: 540px){
-  .nav-container{
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .function-container{
-    margin-top: -30px;
+@media (max-width: 380px) {
+  .marca-nombre {
+    font-size: 18px;
   }
 }
-
-

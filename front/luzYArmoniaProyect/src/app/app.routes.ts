@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { HomeComponent } from './public/home/home-component';
 import { AuthGuard } from './api/guards/autentication.guard';
 import { NoAuthGuard } from './api/guards/noAutentication.guard';
+import { AdminGuard } from './api/guards/admin.guard';
 import { MiCarritoComponent } from './modules/carrito/components/mi-carrito-component/mi-carrito-component';
 import { FavoritoComponent } from './modules/favoritos/components/favorito-component/favorito-component';
 import { CompraComponent } from './modules/compra/components/compra-component/compra-component';
@@ -43,6 +44,12 @@ export const routes: Routes = [
   {
     path: 'aroma',
     loadChildren: () => import('./modules/products/components/aroma.routes').then(a=>a.aromaRoutes)
+  },
+  {
+    // Imágenes promocionales del inicio (solo la admin)
+    path: 'promociones',
+    canActivate: [AdminGuard],
+    loadComponent: () => import('./modules/promociones/promociones').then(p => p.Promociones)
   },
   {
     path: 'buscar/:value',

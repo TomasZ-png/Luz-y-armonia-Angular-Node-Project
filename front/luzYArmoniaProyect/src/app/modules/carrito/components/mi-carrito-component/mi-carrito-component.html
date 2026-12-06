@@ -23,7 +23,7 @@
                 <p class="cantidad">Cantidad: {{item.cantidad}}</p>
                 <p class="precio-unitario">${{item.VarianteProducto.precio}}</p>
                 @if (!disponible(item)) {
-                  <p class="cantidad" style="color: #c0392b;">
+                  <p class="cantidad" style="color: var(--error);">
                     {{item.VarianteProducto.stock < item.cantidad && item.VarianteProducto.estado !== 'INACTIVO' && item.VarianteProducto.Producto?.estadoProducto !== 'INACTIVO'
                       ? 'Stock insuficiente (quedan ' + item.VarianteProducto.stock + ')'
                       : 'Ya no está disponible'}}

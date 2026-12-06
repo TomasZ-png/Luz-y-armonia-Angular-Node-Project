@@ -1,112 +1,87 @@
 <!-- Tarjeta de producto (la usan el carrusel y la grilla) -->
 <ng-template #tarjeta let-producto>
-  <div (click)="verProducto(producto)" class="product-card" [class.inactivo]="producto.estadoProducto === 'INACTIVO'">
-    <div class="card-top">
-      @if(producto.premium){
-        <span class="premium-badge">
-          <span class="material-symbols-outlined">crown</span>
+  <article (click)="verProducto(producto)" class="product-card" [class.inactivo]="producto.estadoProducto === 'INACTIVO'">
+    <div class="img-container">
+      <img [src]="getPrimerImagen(producto)" [alt]="producto.nombre" loading="lazy">
+
+      @if (producto.premium) {
+        <span class="badge premium-badge">
+          <span class="material-symbols-outlined" aria-hidden="true">crown</span>
           Premium
         </span>
       }
-      @if(admin && producto.estadoProducto === 'INACTIVO'){
-        <span class="estado-badge">Desactivado</span>
-      } @else if(producto.estadoProducto === 'AGOTADO'){
-        <span class="estado-badge">Sin stock</span>
+      @if (admin && producto.estadoProducto === 'INACTIVO') {
+        <span class="badge estado-badge">Desactivado</span>
+      } @else if (producto.estadoProducto === 'AGOTADO') {
+        <span class="badge estado-badge">Sin stock</span>
       }
-      @if(admin){
-        <div class="admin-buttons">
-          <p-button (onClick)="redirectToUpdate(producto.id); $event.stopPropagation()" icon="pi pi-pencil" severity="warn"/>
-        </div>
+      @if (admin) {
+        <button type="button" class="editar" (click)="redirectToUpdate(producto.id); $event.stopPropagation()"
+                [attr.aria-label]="'Editar ' + producto.nombre">
+          <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+        </button>
       }
-      <div class="img-container">
-        <img [src]="getPrimerImagen(producto)" alt="{{producto.nombre}}">
+    </div>
+
+    <div class="product-info">
+      @if (aromas(producto)) {
+        <span class="aromas">{{ aromas(producto) }}</span>
+      }
+      <h3 class="titles-main">{{ producto.nombre }}</h3>
+      <p class="description">{{ producto.miniDescripcion }}</p>
+
+      <div class="pie">
+        @if (precioDesde(producto) !== null) {
+          <p class="product-price">
+            @if (tienePreciosDistintos(producto)) {
+              <small>Desde</small>
+            }
+            ${{ precioDesde(producto) }}
+          </p>
+        }
+        <span class="ver" aria-hidden="true">
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </span>
       </div>
     </div>
-    <div class="product-info">
-      @if(aromas(producto)){
-        <span class="flag">{{aromas(producto)}}</span>
-      }
-      <h3 class="titles-main">{{producto.nombre}}</h3>
-      <p class="description">{{producto.miniDescripcion}}</p>
-      <div class="linea-separadora"></div>
-      @if(precioDesde(producto) !== null){
-        <p class="product-price">
-          {{tienePreciosDistintos(producto) ? 'Desde ' : ''}}${{precioDesde(producto)}}
-        </p>
-      }
-    </div>
-  </div>
+  </article>
 </ng-template>
 
-<div>
- <!-- CARRUSEL -->
-@if (tipo === 'carousel') {
-  <div class="carrousel-recent-products">
-    <h3 class="titulo-section">{{titulo}}</h3>
-    <div class="card">
-      <p-carousel
-        class="carousel-items"
-        [value]="productos"
-        [numVisible]="4"
-        [numScroll]="1"
-        [circular]="true"
-        [responsiveOptions]="responsiveOptions"
-        autoplayInterval="5000"
-        [pt]="{
-          indicator: { style: { 'background-color': 'transparent', 'margin': '0 4px' } },
-          indicatorButton: {
-            style: {
-              'width': '8px',
-              'height': '8px',
-              'border-radius': '50%',
-              'background-color': '#e8c1d3',
-              'border': 'none',
-              'opacity': '1',
-              'transition': 'all 0.3s ease'
-            },
-            class: 'custom-indicator'
-          },
-          previousButton: {
-            style: {
-              'background-color': '#ffffff',
-              'color': '#b5567f',
-              'width': '36px',
-              'height': '36px',
-              'border-radius': '50%',
-              'border': '1px solid #f3c6d9',
-              'box-shadow': '0 4px 12px rgba(181, 86, 127, 0.15)'
-            }
-          },
-          nextButton: {
-            style: {
-              'background-color': '#ffffff',
-              'color': '#b5567f',
-              'width': '36px',
-              'height': '36px',
-              'border-radius': '50%',
-              'border': '1px solid #f3c6d9',
-              'box-shadow': '0 4px 12px rgba(181, 86, 127, 0.15)'
-            }
-          }
-        }"
-      >
-        <ng-template let-producto #item>
-          <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: producto }"></ng-container>
-        </ng-template>
-      </p-carousel>
-    </div>
-  </div>
-}
 
-<!-- GRID -->
-@if (tipo === 'grid') {
+<div class="seccion-productos">
   @if (titulo) {
     <h3 class="titulo-section">{{titulo}}</h3>
   }
-  <div class="products-container grid">
-    @for(producto of productos; track producto.id){
-      <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: producto }"></ng-container>
-    }
-  </div>
-}
+
+  <!-- SLIDER: scroll horizontal nativo (se desliza con el dedo en el celular) -->
+  @if (tipo === 'carousel') {
+    <div class="slider">
+      <button type="button" class="flecha atras" [class.oculta]="!puedeIrAtras"
+              (click)="mover(-1)" aria-label="Ver productos anteriores">
+        <i class="pi pi-chevron-left"></i>
+      </button>
+
+      <div class="pista" #pista (scroll)="actualizarFlechas()">
+        @for(producto of productos; track producto.id){
+          <div class="slide">
+            <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: producto }"></ng-container>
+          </div>
+        }
+      </div>
+
+      <button type="button" class="flecha adelante" [class.oculta]="!puedeIrAdelante"
+              (click)="mover(1)" aria-label="Ver más productos">
+        <i class="pi pi-chevron-right"></i>
+      </button>
+    </div>
+  }
+
+  <!-- GRILLA -->
+  @if (tipo === 'grid') {
+    <div class="products-container grid">
+      @for(producto of productos; track producto.id){
+        <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: producto }"></ng-container>
+      }
+    </div>
+  }
 </div>

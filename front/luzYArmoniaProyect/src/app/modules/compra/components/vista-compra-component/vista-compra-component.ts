@@ -1,5 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CompraService } from '../../../../api/services/compraService/compra.service';
 import { Compra } from '../../../products/interface/compra.interface';
 import { Producto } from '../../../products/interface/product.interface';
@@ -8,7 +8,7 @@ import { estadoCompraVisual } from '../estado-compra';
 
 @Component({
   selector: 'app-vista-compra-component',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './vista-compra-component.html',
   styleUrl: './vista-compra-component.css',
 })
@@ -20,9 +20,9 @@ export class VistaCompraComponent implements OnInit{
   private idCompra = Number(this.route.snapshot.paramMap.get('id'));
   backImageUrl = environment.img_url;
   pagoPendiente: boolean = false;
-  compra!: Compra;
+  compra?: Compra;
   icono: string = '';
-  color: string = '';
+  clase: string = '';
   texto: string = '';
   errorPago = '';
   pagando = false;
@@ -37,7 +37,7 @@ export class VistaCompraComponent implements OnInit{
         this.compra = res;
         this.pagoPendiente = this.compra.estado === 'PENDIENTE_PAGO' || this.compra.estado === 'CREADA';
         const visual = estadoCompraVisual(this.compra.estado);
-        this.color = visual.color;
+        this.clase = visual.clase;
         this.icono = visual.icono;
         this.texto = visual.texto;
       },

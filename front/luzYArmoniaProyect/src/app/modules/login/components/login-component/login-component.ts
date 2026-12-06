@@ -1,38 +1,28 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
-import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from "@angular/router";
+import { Component, inject } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from "@angular/router";
 import { LoginService } from '../../../../api/services/loginService/loginService.service';
 import { PasswordModule } from 'primeng/password';
 
 @Component({
   selector: 'app-login-component',
-  imports: [ReactiveFormsModule, RouterLink, PasswordModule, FormsModule],
+  imports: [ReactiveFormsModule, RouterLink, PasswordModule],
   templateUrl: './login-component.html',
   styleUrl: './login-component.css',
 })
-export class LoginComponent implements OnInit, OnDestroy{
+export class LoginComponent {
 
   private fb = inject(FormBuilder);
   private loginService = inject(LoginService);
-  private router = inject(Router);
   error = false;
-  password!: string;
+  enviando = false;
 
   formLogin = this.fb.group({
     correo: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]]
   })
 
-  ngOnInit(): void {
-    document.body.classList.add('login-page');
-  }
-
-  ngOnDestroy(): void{
-    document.body.classList.remove('login-page');
-  }
-
   login(){
-
     if(this.formLogin.invalid){
       this.formLogin.markAllAsTouched();
       return;
@@ -43,6 +33,8 @@ export class LoginComponent implements OnInit, OnDestroy{
       password: this.formLogin.value.password!
     }
 
+    this.error = false;
+    this.enviando = true;
     this.loginService.login(data).subscribe({
       next: (res) => {
         this.loginService.guardarUsuarioEnSession(res.usuario);
@@ -51,6 +43,7 @@ export class LoginComponent implements OnInit, OnDestroy{
       },
       error: () => {
         this.error = true;
+        this.enviando = false;
       }
     })
   }

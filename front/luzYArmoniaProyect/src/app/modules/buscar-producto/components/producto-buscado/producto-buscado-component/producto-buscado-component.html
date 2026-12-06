@@ -1,12 +1,29 @@
-<div style="display: flex; justify-content: center;">
-  <app-buscar-component></app-buscar-component>
-</div>
-<p>Coincidencias encontradas de <strong>"{{valueSearch}}"</strong>: {{productosBuscados.length}}</p>
+<div class="pagina">
+  <div class="buscador">
+    <app-buscar-component></app-buscar-component>
+  </div>
 
-<app-list-product-component
-  [tipo]="'grid'"
-  [productos]="productosBuscados"
-  [titulo]="''"
-  [admin]="admin"
-  [busqueda]="valueSearch"
-></app-list-product-component>
+  <h1 class="pagina-titulo">Resultados para “{{valueSearch}}”</h1>
+  @if (!cargando) {
+    <p class="pagina-subtitulo">
+      {{productosBuscados.length}} {{productosBuscados.length === 1 ? 'producto encontrado' : 'productos encontrados'}}
+    </p>
+  }
+
+  @if (!cargando && !productosBuscados.length) {
+    <div class="vacio tarjeta">
+      <span class="material-symbols-outlined">search_off</span>
+      <h2>No encontramos productos</h2>
+      <p>Probá con otra palabra, por ejemplo el nombre de un aroma como “vainilla”, o con “vela” o “difusor”.</p>
+      <a class="btn btn-secundario" routerLink="/home">Volver al inicio</a>
+    </div>
+  } @else {
+    <app-list-product-component
+      [tipo]="'grid'"
+      [productos]="productosBuscados"
+      [titulo]="''"
+      [admin]="admin"
+      [busqueda]="valueSearch"
+    ></app-list-product-component>
+  }
+</div>

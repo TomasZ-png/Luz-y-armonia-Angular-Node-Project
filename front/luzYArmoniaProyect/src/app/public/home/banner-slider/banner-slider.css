@@ -1,0 +1,230 @@
+:host {
+  display: block;
+}
+
+/* ---------- Slider de promociones ---------- */
+.slider {
+  position: relative;
+  aspect-ratio: 8 / 3;
+  border-radius: var(--radio-grande);
+  overflow: hidden;
+  background: var(--arena);
+  box-shadow: var(--sombra);
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.7s ease, visibility 0.7s ease;
+}
+
+.slide.visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Degradé para que el texto se lea sobre cualquier foto */
+.slide:has(.texto)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(61, 45, 39, 0.62) 0%, rgba(61, 45, 39, 0.25) 45%, transparent 75%);
+  pointer-events: none;
+}
+
+.texto {
+  position: absolute;
+  z-index: 1;
+  left: 6%;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: min(480px, 60%);
+  color: #fff;
+}
+
+.texto h2 {
+  font-size: clamp(24px, 3.6vw, 44px);
+  color: #fff;
+  margin: 0 0 10px;
+}
+
+.texto p {
+  font-size: clamp(14px, 1.4vw, 17px);
+  margin: 0 0 20px;
+  color: #FBF3EC;
+}
+
+.link-completo {
+  position: absolute;
+  inset: 0;
+}
+
+.flecha {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--texto);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--transicion), background var(--transicion);
+}
+
+.slider:hover .flecha,
+.flecha:focus-visible {
+  opacity: 1;
+}
+
+.flecha:hover {
+  background: #fff;
+}
+
+.atras { left: 16px; }
+.adelante { right: 16px; }
+
+.puntos {
+  position: absolute;
+  z-index: 2;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+.puntos button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: width var(--transicion), background var(--transicion);
+}
+
+.puntos button.activo {
+  width: 24px;
+  background: #fff;
+}
+
+.esqueleto {
+  animation: brillo 1.4s ease-in-out infinite;
+}
+
+@keyframes brillo {
+  50% { opacity: 0.6; }
+}
+
+/* ---------- Portada por defecto ---------- */
+.portada {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  align-items: center;
+  min-height: 340px;
+  padding: 48px 6%;
+  border-radius: var(--radio-grande);
+  background:
+    radial-gradient(circle at 85% 30%, rgba(255, 255, 255, 0.55), transparent 40%),
+    linear-gradient(120deg, var(--rosa-suave) 0%, var(--arena) 70%);
+  box-shadow: var(--sombra);
+}
+
+.portada h1 {
+  font-size: clamp(30px, 4.2vw, 50px);
+  margin: 0 0 14px;
+}
+
+.portada p {
+  font-size: 17px;
+  color: var(--cacao);
+  margin: 0 0 26px;
+  max-width: 440px;
+}
+
+.portada-decoracion {
+  display: flex;
+  justify-content: center;
+}
+
+/* Logo de la marca, flotando suave */
+.portada-logo {
+  width: min(320px, 100%);
+  height: auto;
+  filter: drop-shadow(0 14px 24px rgba(110, 79, 63, 0.12));
+  animation: flotar 6s ease-in-out infinite;
+}
+
+@keyframes flotar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide { transition: none; }
+  .portada-logo { animation: none; }
+}
+
+@media (max-width: 700px) {
+  .slider {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radio);
+  }
+
+  .texto {
+    left: 20px;
+    right: 20px;
+    max-width: none;
+    top: auto;
+    bottom: 40px;
+    transform: none;
+  }
+
+  .slide:has(.texto)::after {
+    background: linear-gradient(0deg, rgba(61, 45, 39, 0.7) 0%, rgba(61, 45, 39, 0.2) 55%, transparent 80%);
+  }
+
+  .flecha {
+    display: none;
+  }
+
+  .portada {
+    grid-template-columns: 1fr;
+    padding: 36px 24px;
+    text-align: center;
+    border-radius: var(--radio);
+  }
+
+  .portada p {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .portada-decoracion {
+    order: -1;
+    margin-bottom: 8px;
+  }
+
+  .portada-logo {
+    width: 150px;
+  }
+}

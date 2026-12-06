@@ -1,10 +1,10 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { TitleCasePipe } from '@angular/common';
 import { ImagenProducto, Producto } from '../../interface/product.interface';
 import { ProductService } from '../../../../api/services/productService/productService.service';
 import { environment } from '../../../../../environments/environment';
 import { LoginService } from '../../../../api/services/loginService/loginService.service';
-import { Button } from "primeng/button";
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { Toast } from "primeng/toast";
 import { ConfirmDialog } from "primeng/confirmdialog";
@@ -27,7 +27,7 @@ function mensajeError(err: any, porDefecto: string): string {
 
 @Component({
   selector: 'app-view-product-component',
-  imports: [Button, Toast, ConfirmDialog, FormsModule, ImageModule, RatingModule],
+  imports: [Toast, ConfirmDialog, FormsModule, ImageModule, RatingModule, RouterLink, TitleCasePipe],
   templateUrl: './view-product-component.html',
   styleUrl: './view-product-component.css',
   standalone: true,
@@ -159,19 +159,19 @@ export class ViewProductComponent implements OnInit{
     this.sinStock = !variante || stock <= 0 || variante.estado === 'INACTIVO' || productoInactivo;
 
     if(this.sinStock){
-      this.colorState = 'rgb(114, 114, 114)';
+      this.colorState = 'var(--texto-suave)';
       this.messageState = productoInactivo || variante?.estado === 'INACTIVO' ? 'No disponible' : 'Sin stock';
       this.iconState = 'block';
     } else if(stock === 1){
-      this.colorState = 'red';
+      this.colorState = 'var(--error)';
       this.messageState = 'Última unidad';
       this.iconState = 'warning';
     } else if(stock <= 5){
-      this.colorState = 'orange';
+      this.colorState = 'var(--aviso)';
       this.messageState = 'Stock limitado';
       this.iconState = 'info';
     } else {
-      this.colorState = 'green';
+      this.colorState = 'var(--exito)';
       this.messageState = 'En stock';
       this.iconState = 'check_circle';
     }
@@ -421,6 +421,19 @@ export class ViewProductComponent implements OnInit{
         this.comentarios = [];
       },
     })
+  }
+
+  /** Cuántas reseñas hay de 5, 4, 3, 2 y 1 estrellas (para las barritas del resumen). */
+  get distribucion(): { estrellas: number, cantidad: number, porcentaje: number }[] {
+    const total = this.comentarios.length;
+    return [5, 4, 3, 2, 1].map(estrellas => {
+      const cantidad = this.comentarios.filter(c => c.calificacion === estrellas).length;
+      return { estrellas, cantidad, porcentaje: total ? Math.round(cantidad / total * 100) : 0 };
+    });
+  }
+
+  inicial(nombre?: string): string {
+    return (nombre ?? '?').charAt(0).toUpperCase();
   }
 
 }

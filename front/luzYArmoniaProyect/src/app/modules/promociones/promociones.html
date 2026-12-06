@@ -1,0 +1,174 @@
+<p-toast position="top-right"></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="pagina">
+  <div class="encabezado">
+    <div>
+      <span class="eyebrow">Administración</span>
+      <h1 class="pagina-titulo">Promociones del inicio</h1>
+      <p class="pagina-subtitulo">Las imágenes que se ven arriba de todo en la página principal. Van rotando solas cada 6 segundos.</p>
+    </div>
+    @if (!formularioAbierto) {
+      <button type="button" class="btn btn-primario" (click)="nuevo()">
+        <span class="material-symbols-outlined">add_photo_alternate</span> Nueva promoción
+      </button>
+    }
+  </div>
+
+  <!-- ---------- Formulario ---------- -->
+  @if (formularioAbierto) {
+    <section class="tarjeta formulario" id="form-banner">
+      <h2>{{editando ? 'Editar promoción' : 'Nueva promoción'}}</h2>
+
+      <div class="formulario-grilla">
+        <div>
+          <!-- Vista previa: muestra cómo va a quedar en el inicio -->
+          <label class="etiqueta">Imagen</label>
+          <label class="vista-previa" [class.vacia]="!vistaPrevia">
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="elegirArchivo($event)" hidden>
+            @if (vistaPrevia) {
+              <img [src]="vistaPrevia" alt="Vista previa">
+              @if (titulo || subtitulo || textoBoton) {
+                <div class="vista-texto">
+                  @if (titulo) { <strong>{{titulo}}</strong> }
+                  @if (subtitulo) { <span>{{subtitulo}}</span> }
+                  @if (textoBoton && enlace) { <em>{{textoBoton}} →</em> }
+                </div>
+              }
+              <span class="cambiar"><span class="material-symbols-outlined">photo_camera</span> Cambiar imagen</span>
+            } @else {
+              <span class="material-symbols-outlined">add_photo_alternate</span>
+              <strong>Elegí una imagen</strong>
+              <small>JPG, PNG o WEBP · hasta {{MAX_MB}} MB</small>
+            }
+          </label>
+          <p class="ayuda">
+            <span class="material-symbols-outlined">info</span>
+            Ideal: imagen horizontal de 1600 × 600 px. En el celular se recorta a los costados, así que dejá lo importante en el centro.
+          </p>
+        </div>
+
+        <div>
+          <div class="campo">
+            <label for="titulo">Título <span class="opcional">(opcional)</span></label>
+            <input id="titulo" [(ngModel)]="titulo" maxlength="80" placeholder="Ej: Nueva colección de otoño">
+          </div>
+          <div class="campo">
+            <label for="subtitulo">Texto <span class="opcional">(opcional)</span></label>
+            <input id="subtitulo" [(ngModel)]="subtitulo" maxlength="160" placeholder="Ej: Velas de soja con aromas cálidos">
+          </div>
+
+          <div class="campo">
+            <label for="tipoEnlace">Al hacer click, llevar a…</label>
+            <select id="tipoEnlace" [(ngModel)]="tipoEnlace">
+              <option value="ninguno">Ningún lado (solo imagen)</option>
+              <option value="producto">Un producto</option>
+              <option value="busqueda">Una búsqueda (ej: un aroma o “vela”)</option>
+            </select>
+          </div>
+
+          @if (tipoEnlace === 'producto') {
+            <div class="campo">
+              <label for="producto">Producto</label>
+              <select id="producto" [(ngModel)]="idProducto">
+                <option [ngValue]="null" disabled>Elegí un producto</option>
+                @for (producto of productos; track producto.id) {
+                  <option [ngValue]="producto.id">{{producto.nombre}}</option>
+                }
+              </select>
+            </div>
+          }
+          @if (tipoEnlace === 'busqueda') {
+            <div class="campo">
+              <label for="busqueda">Palabra a buscar</label>
+              <input id="busqueda" [(ngModel)]="textoBusqueda" maxlength="60" placeholder="Ej: vainilla">
+            </div>
+          }
+          @if (tipoEnlace !== 'ninguno') {
+            <div class="campo">
+              <label for="boton">Texto del botón <span class="opcional">(opcional)</span></label>
+              <input id="boton" [(ngModel)]="textoBoton" maxlength="30" placeholder="Ej: Ver colección">
+            </div>
+          }
+
+          @if (error) {
+            <p class="alerta alerta-error">
+              <span class="material-symbols-outlined">error</span> {{error}}
+            </p>
+          }
+
+          <div class="acciones">
+            <button type="button" class="btn btn-secundario" (click)="cancelar()" [disabled]="guardando">Cancelar</button>
+            <button type="button" class="btn btn-primario" (click)="guardar()" [disabled]="guardando">
+              {{guardando ? 'Guardando…' : (editando ? 'Guardar cambios' : 'Publicar promoción')}}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- ---------- Lista ---------- -->
+  @if (cargando) {
+    <p class="texto-suave">Cargando…</p>
+  } @else if (!banners.length) {
+    @if (!formularioAbierto) {
+      <div class="tarjeta vacio">
+        <span class="material-symbols-outlined">photo_library</span>
+        <h2>Todavía no hay promociones</h2>
+        <p>Mientras tanto, el inicio muestra una portada con el nombre de la tienda.</p>
+        <button type="button" class="btn btn-primario" (click)="nuevo()">Subir la primera</button>
+      </div>
+    }
+  } @else {
+    <ul class="lista">
+      @for (banner of banners; track banner.id; let i = $index; let primero = $first; let ultimo = $last) {
+        <li class="tarjeta item" [class.pausado]="!banner.activo">
+          <div class="orden">
+            <button type="button" class="btn btn-suave btn-icono" (click)="mover(i, -1)" [disabled]="primero" aria-label="Subir">
+              <span class="material-symbols-outlined">arrow_upward</span>
+            </button>
+            <span>{{i + 1}}</span>
+            <button type="button" class="btn btn-suave btn-icono" (click)="mover(i, 1)" [disabled]="ultimo" aria-label="Bajar">
+              <span class="material-symbols-outlined">arrow_downward</span>
+            </button>
+          </div>
+
+          <img [src]="imgUrl + banner.imagen" [alt]="banner.titulo || 'Promoción'">
+
+          <div class="info">
+            <div class="info-titulo">
+              <h3>{{banner.titulo || 'Sin título'}}</h3>
+              @if (banner.activo) {
+                <span class="chip chip-exito">Visible</span>
+              } @else {
+                <span class="chip chip-arena">Pausada</span>
+              }
+            </div>
+            @if (banner.subtitulo) { <p>{{banner.subtitulo}}</p> }
+            @if (banner.enlace) {
+              <p class="enlace">
+                <span class="material-symbols-outlined">link</span>
+                {{nombreProducto(banner.enlace)}}
+                @if (banner.textoBoton) { · botón “{{banner.textoBoton}}” }
+              </p>
+            }
+          </div>
+
+          <div class="botones">
+            <button type="button" class="btn btn-secundario" (click)="editar(banner)">
+              <span class="material-symbols-outlined">edit</span> Editar
+            </button>
+            <button type="button" class="btn btn-suave" (click)="alternarActivo(banner)">
+              <span class="material-symbols-outlined">{{banner.activo ? 'visibility_off' : 'visibility'}}</span>
+              {{banner.activo ? 'Pausar' : 'Mostrar'}}
+            </button>
+            <button type="button" class="btn btn-peligro btn-icono" (click)="eliminar(banner)" aria-label="Eliminar">
+              <span class="material-symbols-outlined">delete</span>
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>

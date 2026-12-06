@@ -1,0 +1,132 @@
+.preguntas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pregunta {
+  background: #fff;
+  border: 1px solid var(--arena-borde);
+  border-radius: var(--radio);
+  transition: box-shadow var(--transicion), border-color var(--transicion);
+}
+
+.pregunta.abierta {
+  border-color: var(--rosa-pastel);
+  box-shadow: var(--sombra);
+}
+
+.pregunta-titulo {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 22px;
+  border: none;
+  background: transparent;
+  color: var(--texto);
+  font-family: var(--fuente-texto);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pregunta-titulo .material-symbols-outlined {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--arena);
+  color: var(--cacao);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s ease, background var(--transicion);
+}
+
+.pregunta.abierta .pregunta-titulo .material-symbols-outlined {
+  transform: rotate(180deg);
+  background: var(--rosa-suave);
+  color: var(--rosa-fuerte);
+}
+
+/* Animación de altura con grid (abre y cierra suave) */
+.pregunta-respuesta {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease;
+}
+
+.pregunta.abierta .pregunta-respuesta {
+  grid-template-rows: 1fr;
+}
+
+.pregunta-respuesta > div {
+  overflow: hidden;
+}
+
+.pregunta-respuesta p {
+  margin: 0;
+  padding: 0 22px 20px;
+  color: var(--cacao);
+}
+
+.contacto {
+  margin-top: 36px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+  background: var(--arena);
+  border: none;
+  box-shadow: none;
+}
+
+.contacto > .material-symbols-outlined {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--rosa);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.contacto h2 {
+  font-size: 20px;
+  margin: 0 0 2px;
+}
+
+.contacto p {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 14px;
+}
+
+.contacto .btn {
+  margin-left: auto;
+}
+
+.volver {
+  margin-top: 28px;
+}
+
+.volver a {
+  color: var(--rosa-fuerte);
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .contacto {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .contacto .btn {
+    margin: 0;
+  }
+}

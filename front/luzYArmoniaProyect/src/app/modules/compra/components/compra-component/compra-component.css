@@ -1,10 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap');
 
 .compras-page {
-  padding: 48px 64px;
-  background: #fdf2f6;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
   min-height: 60vh;
-  font-family: 'Poppins', sans-serif;
 }
 
 .favoritos-header {
@@ -15,16 +15,16 @@
 }
 
 .favoritos-header h2 {
-  font-family: 'Playfair Display', serif;
-  font-size: 30px;
-  color: #2f2430;
+  font-family: var(--fuente-titulos);
+  font-size: clamp(26px, 3vw, 32px);
+  color: var(--texto);
   margin: 0;
 }
 
 .favoritos-header .contador {
   font-size: 13px;
-  color: #b5567f;
-  background: #f8dbe7;
+  color: var(--rosa-fuerte);
+  background: var(--rosa-suave);
   padding: 4px 12px;
   border-radius: 20px;
   font-weight: 500;
@@ -34,13 +34,13 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 800px;
 }
 
 .compra-card {
-  background: #ffffff;
-  border: 1px solid #f3c6d9;
-  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--arena-borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
   padding: 26px 28px;
 }
 
@@ -50,7 +50,7 @@
   gap: 20px;
   padding-bottom: 20px;
   margin-bottom: 20px;
-  border-bottom: 1px solid #f8dbe7;
+  border-bottom: 1px solid var(--rosa-suave);
 }
 
 .left-header-block {
@@ -59,15 +59,15 @@
 }
 
 .idPedido {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--fuente-titulos);
   font-size: 18px;
-  color: #2f2430;
+  color: var(--texto);
   margin: 0 0 2px;
 }
 
 .chiquito-gris {
   font-size: 13px;
-  color: #9b8b96;
+  color: var(--texto-suave);
   margin: 0;
 }
 
@@ -77,9 +77,9 @@
 }
 
 .precio {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--fuente-titulos);
   font-size: 22px;
-  color: #2f2430;
+  color: var(--texto);
   margin: 2px 0;
 }
 
@@ -101,23 +101,23 @@
 }
 
 .status-pagada {
-  background: #e3f3e6;
-  color: #2e8b47;
+  background: var(--exito-fondo);
+  color: var(--exito);
 }
 
 .status-pendiente {
-  background: #fdf1dc;
-  color: #b8791a;
+  background: var(--aviso-fondo);
+  color: var(--aviso);
 }
 
 .status-cancelada {
-  background: #fce4e4;
-  color: #c23b3b;
+  background: var(--error-fondo);
+  color: var(--error);
 }
 
 .status-expirada {
-  background: #f1f0f2;
-  color: #726b70;
+  background: var(--arena);
+  color: var(--cacao);
 }
 
 /* Productos dentro del pedido, estilo "recibo" */
@@ -132,7 +132,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  background: #fdf2f6;
+  background: var(--rosa-claro);
   border-radius: 12px;
   padding: 12px;
   cursor: pointer;
@@ -140,7 +140,7 @@
 }
 
 .producto-item:hover {
-  background: #f8dbe7;
+  background: var(--rosa-suave);
 }
 
 .producto-item img {
@@ -152,16 +152,16 @@
 }
 
 .producto-item .titles-main {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--fuente-titulos);
   font-size: 15px;
-  color: #2f2430;
+  color: var(--texto);
   margin: 0 0 3px;
 }
 
 .producto-item .precio-unitario {
   font-size: 14px;
   font-weight: 600;
-  color: #b5567f;
+  color: var(--rosa-fuerte);
   margin: 2px 0 0;
 }
 
@@ -170,7 +170,7 @@
   display: flex;
   gap: 12px;
   padding-top: 20px;
-  border-top: 1px solid #f8dbe7;
+  border-top: 1px solid var(--rosa-suave);
 }
 
 .buttons-section button {
@@ -179,8 +179,8 @@
   justify-content: center;
   gap: 6px;
   padding: 11px 20px;
-  border-radius: 10px;
-  font-family: 'Poppins', sans-serif;
+  border-radius: 999px;
+  font-family: var(--fuente-texto);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -194,23 +194,23 @@
 .btn-detalles {
   flex: 1;
   border: none;
-  background: #b5567f;
+  background: var(--rosa-fuerte);
   color: #ffffff;
 }
 
 .btn-detalles:hover {
-  background: #9c4368;
+  background: var(--rosa-hover);
   transform: translateY(-1px);
 }
 
 .btn-recomprar {
-  border: 1px solid #f3c6d9;
+  border: 1px solid var(--arena-borde);
   background: #ffffff;
-  color: #2f2430;
+  color: var(--texto);
 }
 
 .btn-recomprar:hover {
-  background: #fdf2f6;
+  background: var(--rosa-claro);
   transform: translateY(-1px);
 }
 
@@ -222,20 +222,20 @@
 
 .empty-icon {
   font-size: 48px;
-  color: #f3c6d9;
+  color: var(--arena-borde);
   margin-bottom: 12px;
 }
 
 .empty-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--fuente-titulos);
   font-size: 20px;
-  color: #2f2430;
+  color: var(--texto);
   margin: 0 0 6px;
 }
 
 .empty-subtitle {
   font-size: 14px;
-  color: #9b8b96;
+  color: var(--texto-suave);
   margin: 0;
 }
 

@@ -1,19 +1,24 @@
 <p-toast position="top-right"></p-toast>
 
-<div class="total-container">
-  <div>
-    <h2>Agregar Aroma</h2>
-  </div>
-  <div class="form-container">
-    <form [formGroup]="formAroma" (ngSubmit)="agregarAroma()">
-      <label for="name">Nombre:
-        @if(formAroma.get('aroma')?.errors?.['required']){
-            <span class="error">*El nombre del aroma es obligatorio</span>
-        }
-      </label>
-      <input id="name" type="text" formControlName="aroma" placeholder="Nombre del aroma">
+<section class="pagina pagina-angosta">
+  <header class="cabecera">
+    <p class="eyebrow">Panel de administración</p>
+    <h1 class="pagina-titulo">Agregar aroma</h1>
+    <p class="pagina-subtitulo">Los aromas nuevos quedan disponibles para elegir al cargar o editar un producto.</p>
+  </header>
 
-      <button type="submit">Agregar</button>
-    </form>
-  </div>
-</div>
+  <form class="tarjeta formulario" [formGroup]="formAroma" (ngSubmit)="agregarAroma()" novalidate>
+    <div class="campo">
+      <label for="name">Nombre del aroma</label>
+      <input id="name" type="text" formControlName="aroma" maxlength="100" placeholder="Ej: Vainilla y coco" autocomplete="off">
+      @if (formAroma.get('aroma')?.touched && formAroma.get('aroma')?.errors?.['required']) {
+        <p class="mensaje-error">Escribí el nombre del aroma.</p>
+      }
+    </div>
+
+    <button type="submit" class="btn btn-primario btn-bloque">
+      <span class="material-symbols-outlined" aria-hidden="true">add</span>
+      Agregar aroma
+    </button>
+  </form>
+</section>

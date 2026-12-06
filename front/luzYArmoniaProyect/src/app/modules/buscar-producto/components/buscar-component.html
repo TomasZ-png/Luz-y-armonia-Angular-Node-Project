@@ -1,8 +1,8 @@
-<div class="card flex justify-center">
-  <form (ngSubmit)="onBuscar()" [formGroup]="buscarForm">
-    <div class="search-container">
-      <input formControlName="valor" class="input-buscar" type="text" placeholder='Buscá tus aromas, velas y productos fabulosos para tu hogar'>
-      <button type="submit"><i class="pi pi-search"></i></button>
-    </div>
-  </form>
-</div>
+<form (ngSubmit)="onBuscar()" [formGroup]="buscarForm" role="search">
+  <div class="search-container">
+    <input formControlName="valor" class="input-buscar" type="search"
+           placeholder="Buscá velas, difusores o tu aroma favorito"
+           aria-label="Buscar productos">
+    <button type="submit" aria-label="Buscar"><i class="pi pi-search"></i></button>
+  </div>
+</form>

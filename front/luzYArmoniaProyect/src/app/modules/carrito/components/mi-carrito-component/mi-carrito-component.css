@@ -1,10 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap');
 
 .carrito-page {
-  padding: 48px 64px;
-  background: #fdf2f6;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 48px 24px 64px;
   min-height: 60vh;
-  font-family: 'Poppins', sans-serif;
 }
 
 .favoritos-header {
@@ -15,16 +15,16 @@
 }
 
 .favoritos-header h2 {
-  font-family: 'Playfair Display', serif;
-  font-size: 30px;
-  color: #2f2430;
+  font-family: var(--fuente-titulos);
+  font-size: clamp(26px, 3vw, 32px);
+  color: var(--texto);
   margin: 0;
 }
 
 .favoritos-header .contador {
   font-size: 13px;
-  color: #b5567f;
-  background: #f8dbe7;
+  color: var(--rosa-fuerte);
+  background: var(--rosa-suave);
   padding: 4px 12px;
   border-radius: 20px;
   font-weight: 500;
@@ -42,7 +42,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  max-width: 650px;
+  min-width: 0;
 }
 
 /* Filas del carrito */
@@ -52,7 +52,7 @@
   align-items: center;
   gap: 20px;
   background: #ffffff;
-  border: 1px solid #f3c6d9;
+  border: 1px solid var(--arena-borde);
   border-radius: 16px;
   padding: 16px 20px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -79,7 +79,7 @@
   flex-shrink: 0;
   border-radius: 12px;
   overflow: hidden;
-  background: #f8dbe7;
+  background: var(--rosa-suave);
 }
 
 .imagen-wrapper img {
@@ -113,9 +113,9 @@
 }
 
 .titles-main {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--fuente-titulos);
   font-size: 18px;
-  color: #2f2430;
+  color: var(--texto);
   margin: 0 0 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -124,14 +124,14 @@
 
 .cantidad {
   font-size: 13px;
-  color: #9b8b96;
+  color: var(--texto-suave);
   margin: 0 0 4px;
 }
 
 .precio-unitario {
   font-size: 15px;
   font-weight: 600;
-  color: #b5567f;
+  color: var(--rosa-fuerte);
   margin: 0;
 }
 
@@ -141,7 +141,7 @@
   height: 32px;
   border-radius: 50%;
   border: none;
-  background: #fdf2f6;
+  background: var(--rosa-claro);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -150,23 +150,23 @@
 }
 
 .eliminar-btn:hover {
-  background: #f3c6d9;
+  background: var(--arena-borde);
   transform: scale(1.08);
 }
 
 .eliminar-btn .material-symbols-outlined {
   font-size: 18px;
-  color: #b5567f;
+  color: var(--rosa-fuerte);
 }
 
 /* Resumen */
 .price-quantity-container {
   position: sticky;
-  top: 24px;
+  top: 88px;
   width: 300px;
   flex-shrink: 0;
   background: #ffffff;
-  border: 1px solid #f3c6d9;
+  border: 1px solid var(--arena-borde);
   border-radius: 18px;
   padding: 28px 26px;
   box-shadow: 0 12px 28px rgba(181, 86, 127, 0.1);
@@ -174,7 +174,7 @@
 
 .precio-total-label {
   font-size: 13px;
-  color: #9b8b96;
+  color: var(--texto-suave);
   margin: 0 0 4px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -182,19 +182,19 @@
 
 .precio-total {
   font-size: 28px;
-  color: #2f2430;
+  color: var(--texto);
   margin: 0 0 18px;
 }
 
 .resumen-divider {
   height: 1px;
-  background: #f3c6d9;
+  background: var(--arena-borde);
   margin: 0 0 14px;
 }
 
 .resumen-item {
   font-size: 14px;
-  color: #6b5c66;
+  color: var(--cacao);
   margin: 0 0 20px;
 }
 
@@ -203,9 +203,9 @@
   padding: 13px 0;
   border: none;
   border-radius: 12px;
-  background: #b5567f;
+  background: var(--rosa-fuerte);
   color: #ffffff;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--fuente-texto);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -213,7 +213,7 @@
 }
 
 .buy-button:hover {
-  background: #9c4368;
+  background: var(--rosa-hover);
   transform: translateY(-1px);
 }
 
@@ -226,20 +226,20 @@
 
 .empty-icon {
   font-size: 48px;
-  color: #f3c6d9;
+  color: var(--arena-borde);
   margin-bottom: 12px;
 }
 
 .empty-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--fuente-titulos);
   font-size: 20px;
-  color: #2f2430;
+  color: var(--texto);
   margin: 0 0 6px;
 }
 
 .empty-subtitle {
   font-size: 14px;
-  color: #9b8b96;
+  color: var(--texto-suave);
   margin: 0;
 }
 

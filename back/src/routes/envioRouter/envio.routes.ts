@@ -13,6 +13,7 @@ envioRouter.get("/direccion", isAuthenticated, c.getDireccion.bind(c));
 envioRouter.put("/direccion", isAuthenticated, c.guardarDireccion.bind(c));
 // :id = id de la compra
 envioRouter.put("/compra/:id", isAuthenticated, c.elegirEnvio.bind(c));
+envioRouter.patch("/compra/:id/recibido", isAuthenticated, c.recibido.bind(c));
 
 // Administración
 envioRouter.get("/config/admin", isAdmin, c.configAdmin.bind(c));

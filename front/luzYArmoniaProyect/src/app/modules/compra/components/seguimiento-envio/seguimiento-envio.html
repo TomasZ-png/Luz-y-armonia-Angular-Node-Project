@@ -48,3 +48,12 @@
     <p class="texto-suave nota">Se abre la página de {{ compra.empresaEnvio }}: pegá ahí tu número de seguimiento.</p>
   }
 }
+
+@if (puedeConfirmar) {
+  <div class="recibido">
+    <button type="button" class="btn btn-primario" [disabled]="confirmando" (click)="confirmarRecibido()">
+      <span class="material-symbols-outlined" aria-hidden="true">task_alt</span> {{ confirmando ? 'Guardando…' : 'Ya lo recibí' }}
+    </button>
+    @if (errorRecibido) { <p class="alerta alerta-error" role="alert">{{ errorRecibido }}</p> }
+  </div>
+}

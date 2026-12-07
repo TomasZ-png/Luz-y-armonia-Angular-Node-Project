@@ -206,6 +206,14 @@ export class EnvioService {
         }
     }
 
+    /** El cliente avisa que ya tiene su pedido (solo si ya salió o estaba listo para retirar). */
+    async confirmarRecepcion(idUsuario: number, idCompra: number) {
+        const ok = await this.repo.marcarRecibido(idCompra, idUsuario);
+        if (!ok) throw new ValidacionError('Este pedido todavía no se puede marcar como recibido.');
+        avisarPedido('PEDIDO_ENTREGADO', idCompra);
+        return { ok: true };
+    }
+
     // ---------- Administración de pedidos ----------
 
     async pedidos(filtro: any) {
@@ -301,7 +309,11 @@ export class EnvioService {
         if (!ESTADOS_ENVIO_MANUALES.includes(estado)) throw new ValidacionError('El estado no es válido.');
 
         await this.repo.actualizarCompra(id, { estadoEnvio: estado });
-        avisarPedido(estado === 'LISTO_PARA_RETIRAR' ? 'LISTO_PARA_RETIRAR' : 'PEDIDO_ENTREGADO', id);
+        // Solo se avisa si cambió de verdad (tocar dos veces el botón no manda dos correos).
+        if (compra.estadoEnvio !== estado) {
+            if (estado === 'LISTO_PARA_RETIRAR') avisarPedido('LISTO_PARA_RETIRAR', id);
+            if (estado === 'ENTREGADO') avisarPedido('PEDIDO_ENTREGADO', id);
+        }
         return this.armarPedido(await this.pedidoExistente(id));
     }
 }

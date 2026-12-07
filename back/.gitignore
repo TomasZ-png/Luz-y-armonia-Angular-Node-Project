@@ -9,3 +9,6 @@ node_modules
 # Compilado y archivos subidos (se generan en cada entorno)
 /dist
 /uploads
+
+# Correos de prueba generados sin SMTP configurado
+/mail-preview

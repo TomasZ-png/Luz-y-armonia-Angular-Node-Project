@@ -1,6 +1,7 @@
 import { CompraRepository } from "../repository/compra.repository";
 import { MiCarritoRepository } from "../repository/miCarrito.repository";
 import { prisma } from "../prisma";
+import { avisarPedido } from "./notificaciones.service";
 import { estadoProducto, estadoVariante, parsearCantidad, varianteActiva } from "./estados";
 
 /** Estados desde los que un pago aprobado todavía se acepta (p. ej. pago en efectivo acreditado tarde). */
@@ -108,7 +109,10 @@ export class CompraService {
      */
     async marcarCompraComoPagada(compraId:number, paymentId: string, montoPagado: number){
         try {
-            await this.aplicarPago(compraId, paymentId, montoPagado);
+            // Solo se avisa la primera vez que la compra pasa a pagada (MP repite notificaciones).
+            if(await this.aplicarPago(compraId, paymentId, montoPagado)){
+                avisarPedido('PAGO_CONFIRMADO', compraId);
+            }
         } catch (error) {
             if(!(error instanceof SinStockError)) throw error;
             // Se cobró pero no alcanza el stock: queda para que el admin lo resuelva a mano.
@@ -119,8 +123,8 @@ export class CompraService {
         }
     }
 
-    private async aplicarPago(compraId:number, paymentId: string, montoPagado: number){
-        await prisma.$transaction(async (tx) => {
+    private async aplicarPago(compraId:number, paymentId: string, montoPagado: number): Promise<boolean> {
+        return await prisma.$transaction(async (tx) => {
             const compra = await tx.compra.findUnique({ where: { id: compraId } });
 
             if(!compra){
@@ -131,20 +135,20 @@ export class CompraService {
                 // Pagó con un link viejo después de cambiar la entrega: el dinero entró, lo resuelve la admin a mano.
                 console.error(`Compra ${compraId}: pago ${paymentId} recibido mientras esperaba cotización de envío`);
                 await tx.compra.update({ where: { id: compraId }, data: { estado: 'REVISAR_PAGO', paymentId } });
-                return;
+                return false;
             }
 
             if(!ESTADOS_PAGABLES.includes(compra.estado)){
                 if(compra.paymentId && compra.paymentId !== paymentId){
                     console.error(`Compra ${compraId}: segundo pago (${paymentId}) además del ${compra.paymentId}. Revisar si hay que devolver uno.`);
                 }
-                return; // Ya procesada (PAGADA u otra): nada que hacer.
+                return false; // Ya procesada (PAGADA u otra): nada que hacer.
             }
 
             if(Math.abs(montoPagado - compra.total) > 0.01){
                 console.error(`Compra ${compraId}: monto pagado ${montoPagado} distinto del total ${compra.total}`);
                 await tx.compra.update({ where: { id: compraId }, data: { estado: 'REVISAR_PAGO', paymentId } });
-                return;
+                return false;
             }
 
             const tomada = await tx.compra.updateMany({
@@ -153,7 +157,7 @@ export class CompraService {
             });
 
             if(tomada.count !== 1){
-                return; // Otra notificación ganó la carrera.
+                return false; // Otra notificación ganó la carrera.
             }
 
             const items = await tx.producto_Compra.findMany({
@@ -193,6 +197,8 @@ export class CompraService {
                     data: { estadoProducto: estadoProducto(variantes, producto.estadoProducto) }
                 });
             }
+
+            return true;
         });
     }
 

@@ -46,6 +46,10 @@ export class EnvioController {
         return responder(res, () => envioService.elegirEnvio(req.user!.id, idDeRuta(req), req.body));
     }
 
+    recibido(req: Request, res: Response) {
+        return responder(res, () => envioService.confirmarRecepcion(req.user!.id, idDeRuta(req)));
+    }
+
     pedidos(req: Request, res: Response) {
         return responder(res, () => envioService.pedidos(req.query.estado));
     }

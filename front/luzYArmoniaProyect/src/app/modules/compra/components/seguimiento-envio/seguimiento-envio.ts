@@ -1,4 +1,5 @@
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import { EnvioService } from '../../../../api/services/envioService/envio.service';
 import { Compra } from '../../../products/interface/compra.interface';
 import { fechaLarga } from '../../../ferias/feria.interface';
 import { TEXTO_TIPO_ENVIO, urlSeguimiento } from '../../../envios/envio.interface';
@@ -12,6 +13,32 @@ import { TEXTO_TIPO_ENVIO, urlSeguimiento } from '../../../envios/envio.interfac
 export class SeguimientoEnvioComponent {
 
   @Input({ required: true }) compra!: Compra;
+  @Output() recibido = new EventEmitter<void>();
+
+  private envioService = inject(EnvioService);
+  confirmando = false;
+  errorRecibido = '';
+
+  /** Ya salió o está listo: el cliente puede avisar que lo tiene. */
+  get puedeConfirmar(): boolean {
+    return this.pagada && (this.compra.estadoEnvio === 'DESPACHADO' || this.compra.estadoEnvio === 'LISTO_PARA_RETIRAR');
+  }
+
+  confirmarRecibido(): void {
+    if (this.confirmando) return;
+    this.confirmando = true;
+    this.errorRecibido = '';
+    this.envioService.confirmarRecepcion(this.compra.id).subscribe({
+      next: () => {
+        this.confirmando = false;
+        this.recibido.emit();
+      },
+      error: err => {
+        this.confirmando = false;
+        this.errorRecibido = err?.error?.message || 'No se pudo guardar. Intentá de nuevo.';
+      },
+    });
+  }
 
   get tipoTexto(): string {
     return TEXTO_TIPO_ENVIO[this.compra.tipoEnvio ?? ''] ?? 'A coordinar';

@@ -61,6 +61,15 @@ export class EnvioRepository {
         return r.count === 1;
     }
 
+    /** Atómico: dueño, pagado y ya despachado o listo para retirar. */
+    async marcarRecibido(id: number, idUsuario: number) {
+        const r = await prisma.compra.updateMany({
+            where: { id, idUsuario, estado: 'PAGADA', estadoEnvio: { in: ['DESPACHADO', 'LISTO_PARA_RETIRAR'] } },
+            data: { estadoEnvio: 'ENTREGADO' },
+        });
+        return r.count === 1;
+    }
+
     async getFechaFeria(idFeria: number, fecha: Date) {
         return prisma.fechaFeria.findFirst({ where: { idFeria, fecha } });
     }

@@ -29,7 +29,7 @@
           @if (puedeElegirEnvio && config && (editandoEnvio || !compra.tipoEnvio)) {
             <app-seleccion-envio [compra]="compra" [config]="config" [puedeCancelar]="editandoEnvio" (guardado)="alGuardarEnvio()" (cancelar)="editandoEnvio = false" />
           } @else {
-            <app-seguimiento-envio [compra]="compra" />
+            <app-seguimiento-envio [compra]="compra" (recibido)="alGuardarEnvio()" />
             @if (puedeElegirEnvio) {
               <button type="button" class="btn btn-secundario btn-chico cambiar" (click)="editandoEnvio = true">Cambiar la entrega</button>
             }

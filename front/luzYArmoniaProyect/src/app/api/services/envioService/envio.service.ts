@@ -28,6 +28,10 @@ export class EnvioService {
     return this.http.get<Direccion>(`${this.url}/direccion`, { withCredentials: true });
   }
 
+  confirmarRecepcion(idCompra: number): Observable<unknown> {
+    return this.http.patch(`${this.url}/compra/${idCompra}/recibido`, {}, { withCredentials: true });
+  }
+
   elegirEnvio(idCompra: number, datos: ElegirEnvio): Observable<unknown> {
     return this.http.put(`${this.url}/compra/${idCompra}`, datos, { withCredentials: true });
   }

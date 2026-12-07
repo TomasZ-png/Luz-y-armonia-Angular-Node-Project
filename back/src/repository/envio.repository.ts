@@ -52,6 +52,15 @@ export class EnvioRepository {
         return prisma.feria.findFirst({ where: { id, activo: true } });
     }
 
+    /** Actualiza solo si la compra sigue en uno de esos estados y sin pago; devuelve si lo logró. */
+    async actualizarCompraSi(id: number, estados: string[], data: Prisma.CompraUncheckedUpdateInput, sinPago = false) {
+        const r = await prisma.compra.updateMany({
+            where: { id, estado: { in: estados }, ...(sinPago ? { paymentId: null } : {}) },
+            data,
+        });
+        return r.count === 1;
+    }
+
     async getFechaFeria(idFeria: number, fecha: Date) {
         return prisma.fechaFeria.findFirst({ where: { idFeria, fecha } });
     }

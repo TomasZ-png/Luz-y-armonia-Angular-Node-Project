@@ -18,7 +18,7 @@ if (!secret || secret.length < 32) {
 }
 export const JWT_SECRET: string = secret;
 
-export const jwtMiddleware = (req: Request, res: Response, next: NextFunction) => {
+export const jwtMiddleware = async (req: Request, _res: Response, next: NextFunction) => {
   const token = req.cookies?.token;
 
   if (!token) {
@@ -27,8 +27,13 @@ export const jwtMiddleware = (req: Request, res: Response, next: NextFunction) =
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as { sub: string | number };
-    req.user = { id: Number(decoded.sub) };
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }) as { sub: string | number; v?: number };
+    const id = Number(decoded.sub);
+    // La sesión vale solo si la cuenta existe y no se cerró sesión después de emitir el token.
+    const usuario = await prisma.usuario.findUnique({ where: { id }, select: { tokenVersion: true } });
+    if (usuario && usuario.tokenVersion === (decoded.v ?? 0)) {
+      req.user = { id };
+    }
   } catch {
     // Token inválido o expirado: se sigue sin usuario
   }

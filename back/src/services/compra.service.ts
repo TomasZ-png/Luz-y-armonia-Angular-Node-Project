@@ -127,7 +127,17 @@ export class CompraService {
                 throw new Error(`La compra ${compraId} no existe`);
             }
 
+            if(compra.estado === 'ESPERANDO_ENVIO'){
+                // Pagó con un link viejo después de cambiar la entrega: el dinero entró, lo resuelve la admin a mano.
+                console.error(`Compra ${compraId}: pago ${paymentId} recibido mientras esperaba cotización de envío`);
+                await tx.compra.update({ where: { id: compraId }, data: { estado: 'REVISAR_PAGO', paymentId } });
+                return;
+            }
+
             if(!ESTADOS_PAGABLES.includes(compra.estado)){
+                if(compra.paymentId && compra.paymentId !== paymentId){
+                    console.error(`Compra ${compraId}: segundo pago (${paymentId}) además del ${compra.paymentId}. Revisar si hay que devolver uno.`);
+                }
                 return; // Ya procesada (PAGADA u otra): nada que hacer.
             }
 

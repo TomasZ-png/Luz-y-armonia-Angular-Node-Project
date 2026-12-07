@@ -65,7 +65,7 @@ export class SeleccionEnvioComponent implements OnInit {
   }
 
   get hayRetiroCasa(): boolean {
-    return !!this.config.direccionRetiro;
+    return this.config.hayRetiroDomicilio;
   }
 
   /** Elegir un día de retiro también elige la feria. */

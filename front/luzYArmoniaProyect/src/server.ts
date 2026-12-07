@@ -5,12 +5,17 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import helmet from 'helmet';
 import { join } from 'node:path';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
+
+app.disable('x-powered-by');
+// Cabeceras de seguridad. La política CSP (contentSecurityPolicy) se define aparte según el dominio final y las fuentes/imágenes que se usen.
+app.use(helmet({ contentSecurityPolicy: false }));
 
 /**
  * Example Express Rest API endpoints can be defined here.

@@ -34,6 +34,16 @@ export class UsuarioRepository {
         });
     }
 
+    async getTokenVersion(id: number){
+        const u = await prisma.usuario.findUnique({ where: { id }, select: { tokenVersion: true } });
+        return u ? u.tokenVersion : null;
+    }
+
+    /** Cierra todas las sesiones abiertas de la cuenta. */
+    async revocarSesiones(id: number){
+        await prisma.usuario.update({ where: { id }, data: { tokenVersion: { increment: 1 } } });
+    }
+
     /** Incluye el hash de la contraseña: usar solo para validar el login. */
     async getUserByEmail(correo: string){
         return await prisma.usuario.findUnique({

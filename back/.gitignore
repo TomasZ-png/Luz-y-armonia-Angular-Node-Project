@@ -5,3 +5,7 @@ node_modules
 /generated/prisma
 
 /src/generated/prisma
+
+# Compilado y archivos subidos (se generan en cada entorno)
+/dist
+/uploads

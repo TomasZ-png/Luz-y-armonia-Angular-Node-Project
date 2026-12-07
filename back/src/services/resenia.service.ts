@@ -19,18 +19,28 @@ export class ReseniaService{
             throw new Error('El producto no existe');
         }
 
+        if(!(await this.reseniaRepository.haComprado(data.idUsuario, data.idProducto))){
+            throw new Error('Solo podés calificar los productos que compraste.');
+        }
+
         const yaReseniado = await this.reseniaRepository.getReseniaDeUsuario(data.idUsuario, data.idProducto);
 
         if(yaReseniado){
             throw new Error('Ya calificaste este producto');
         }
 
-        return await this.reseniaRepository.crearYRecalcular({
-            idUsuario: data.idUsuario,
-            idProducto: data.idProducto,
-            calificacion,
-            comentario: comentario || null
-        });
+        try {
+            return await this.reseniaRepository.crearYRecalcular({
+                idUsuario: data.idUsuario,
+                idProducto: data.idProducto,
+                calificacion,
+                comentario: comentario || null
+            });
+        } catch (error: any) {
+            // Dos pedidos a la vez: la base garantiza una sola reseña por persona y producto.
+            if(error?.code === 'P2002') throw new Error('Ya calificaste este producto');
+            throw error;
+        }
     }
 
     async getReseniaByProduct(idProducto: number){

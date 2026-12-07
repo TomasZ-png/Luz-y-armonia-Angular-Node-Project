@@ -1,3 +1,4 @@
+import { mensajePublico } from "../services/errores";
 import { type Request, type Response } from "express"
 import { ReseniaRepository } from "../repository/resenia.repository";
 import { ReseniaService } from "../services/resenia.service";
@@ -23,7 +24,7 @@ export class ReseniaController{
             const resenia = await reseniaService.createResenia({ idUsuario, idProducto, calificacion, comentario });
             res.status(200).json(resenia);
         } catch (error: any) {
-            res.status(400).json({error: error.message})
+            res.status(400).json({error: mensajePublico(error)})
         }
     }
 
@@ -39,7 +40,7 @@ export class ReseniaController{
 
             res.status(200).json(resenias);
         } catch (error: any) {
-            res.status(400).json({error: error.message})
+            res.status(400).json({error: mensajePublico(error)})
         }
     }
 }

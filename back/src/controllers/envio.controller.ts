@@ -26,6 +26,10 @@ export class EnvioController {
         return responder(res, () => envioService.getConfigPublica());
     }
 
+    configAdmin(_req: Request, res: Response) {
+        return responder(res, () => envioService.getConfigAdmin());
+    }
+
     guardarConfig(req: Request, res: Response) {
         return responder(res, () => envioService.guardarConfig(req.body));
     }

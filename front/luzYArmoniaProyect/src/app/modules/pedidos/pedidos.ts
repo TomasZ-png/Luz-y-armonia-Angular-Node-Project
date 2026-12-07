@@ -164,7 +164,7 @@ export class PedidosComponent implements OnInit {
   // ---------- Configuración ----------
 
   cargarConfig(): void {
-    this.envioService.config().subscribe({
+    this.envioService.configAdmin().subscribe({
       next: c => this.config = {
         montoEnvioGratis: c.montoEnvioGratis,
         direccionRetiro: c.direccionRetiro ?? '',

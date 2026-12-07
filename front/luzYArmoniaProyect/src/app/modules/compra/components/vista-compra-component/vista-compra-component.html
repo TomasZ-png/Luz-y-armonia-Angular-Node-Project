@@ -21,6 +21,21 @@
 
     <div class="grilla" [class.sin-pago]="!pagoPendiente">
       <div class="detalle">
+        <article class="tarjeta bloque envio">
+          <h2>
+            <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
+            {{ puedeElegirEnvio && (editandoEnvio || !compra.tipoEnvio) ? '¿Cómo querés recibir tu pedido?' : 'Entrega' }}
+          </h2>
+          @if (puedeElegirEnvio && config && (editandoEnvio || !compra.tipoEnvio)) {
+            <app-seleccion-envio [compra]="compra" [config]="config" [puedeCancelar]="editandoEnvio" (guardado)="alGuardarEnvio()" (cancelar)="editandoEnvio = false" />
+          } @else {
+            <app-seguimiento-envio [compra]="compra" />
+            @if (puedeElegirEnvio) {
+              <button type="button" class="btn btn-secundario btn-chico cambiar" (click)="editandoEnvio = true">Cambiar la entrega</button>
+            }
+          }
+        </article>
+
         <article class="tarjeta bloque">
           <h2>Productos del pedido</h2>
           <ul class="productos">
@@ -46,34 +61,37 @@
             </div>
           }
         </article>
-
-        <article class="tarjeta bloque envio">
-          <h2>
-            <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
-            Información de envío
-          </h2>
-          <dl>
-            <div><dt>Tiempo estimado</dt><dd>5 a 10 días hábiles</dd></div>
-            <div><dt>Envío</dt><dd>Gratis a partir de $50.000</dd></div>
-          </dl>
-        </article>
+        @if (compra.estadoEnvio === 'ENTREGADO') {
+          <article class="tarjeta bloque calificar">
+            <h2><span class="material-symbols-outlined" aria-hidden="true">star</span> ¿Qué tal te fue?</h2>
+            <p class="texto-suave">Contanos cómo te resultó: tu opinión nos ayuda a mejorar y a otras personas a elegir.</p>
+            <div class="calificar-lista">
+              @for (item of compra.productos; track item.id) {
+                <button type="button" class="btn btn-secundario btn-chico" (click)="redirectToVistaProducto(item.producto!)">Calificar {{ item.producto?.nombre }}</button>
+              }
+            </div>
+          </article>
+        }
       </div>
 
-      @if (pagoPendiente) {
+      @if (mostrarResumen) {
         <aside class="tarjeta bloque pago">
           <h2>Resumen de pago</h2>
           <dl class="resumen">
             <div>
               <dt>Subtotal ({{ compra.productos?.length }} {{ (compra.productos?.length ?? 0) > 1 ? 'productos' : 'producto' }})</dt>
-              <dd>${{ compra.total }}</dd>
+              <dd>${{ subtotal }}</dd>
             </div>
-            <div><dt>Envío</dt><dd class="gratis">Gratis</dd></div>
+            <div><dt>Envío</dt><dd [class.gratis]="textoEnvio === 'Gratis'">{{ textoEnvio }}</dd></div>
           </dl>
           <div class="total-fila">
-            <span>Total a pagar</span>
-            <strong>${{ compra.total }}</strong>
+            <span>{{ esperandoEnvio || !compra.tipoEnvio ? 'Total sin envío' : 'Total a pagar' }}</span>
+            <strong>${{ esperandoEnvio || !compra.tipoEnvio ? subtotal : compra.total }}</strong>
           </div>
 
+          @if (esperandoEnvio) {
+            <p class="alerta alerta-info"><span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>Te avisamos acá cuando el envío esté cotizado para que pagues todo junto.</p>
+          } @else {
           <p class="etiqueta">Método de pago</p>
           <div class="metodo">
             <img src="assets/images/mercado-pago-logo.png" alt="">
@@ -85,11 +103,12 @@
             <p class="alerta alerta-error">{{ errorPago }}</p>
           }
 
-          <button type="button" class="btn btn-primario btn-bloque pagar" (click)="pagar()" [disabled]="pagando">
+          <button type="button" class="btn btn-primario btn-bloque pagar" (click)="pagar()" [disabled]="pagando || !compra.tipoEnvio">
             <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-            {{ pagando ? 'Redirigiendo…' : 'Pagar ahora' }}
+            {{ !compra.tipoEnvio ? 'Elegí cómo recibirlo' : pagando ? 'Redirigiendo…' : 'Pagar ahora' }}
           </button>
           <p class="seguro texto-suave">Vas a completar el pago en Mercado Pago de forma segura.</p>
+          }
         </aside>
       }
     </div>

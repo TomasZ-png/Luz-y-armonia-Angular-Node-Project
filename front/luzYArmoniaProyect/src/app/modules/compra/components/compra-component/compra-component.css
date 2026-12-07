@@ -254,3 +254,6 @@
     flex-direction: column;
   }
 }
+
+.entrega-linea { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 10px 14px; background: var(--crema); border-radius: var(--radio-chico); font-size: 14px; color: var(--cacao); font-weight: 500; }
+.entrega-linea .material-symbols-outlined { font-size: 20px; color: var(--caramelo); }

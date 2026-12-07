@@ -15,6 +15,15 @@ model Usuario {
   password   String      @db.VarChar(255)
   rol        String      @default("USER") @db.VarChar(50)
   verificado Boolean?    @default(false)
+  /// Datos de contacto y entrega: opcionales, se piden recién al elegir envío a domicilio.
+  telefono     String?   @db.VarChar(30)
+  calle        String?   @db.VarChar(120)
+  numero       String?   @db.VarChar(20)
+  pisoDepto    String?   @db.VarChar(40)
+  localidad    String?   @db.VarChar(100)
+  provincia    String?   @db.VarChar(100)
+  codigoPostal String?   @db.VarChar(12)
+  indicaciones String?   @db.VarChar(200)
   Compra     Compra[]
   Mi_Carrito Mi_Carrito?
   Resenia    Resenia[]
@@ -98,8 +107,37 @@ model Compra {
   paymentId       String?           @db.VarChar(100)
   total           Float             @default(0)
   fecha           DateTime          @default(now()) @db.Timestamp(6)
+  /// Productos sin envío. `total` es lo que se cobra: subtotal + costoEnvio.
+  subtotal        Float?
+  costoEnvio      Float?
+  /// RETIRO_FERIA | RETIRO_DOMICILIO | PUNTO_ENCUENTRO | ENVIO_DOMICILIO (null = todavía no eligió)
+  tipoEnvio       String?           @db.VarChar(30)
+  /// A_COTIZAR | PREPARANDO | LISTO_PARA_RETIRAR | DESPACHADO | ENTREGADO
+  estadoEnvio     String?           @db.VarChar(30)
+  idFeria         Int?
+  /// Dirección tal como estaba al comprar (no cambia si el cliente la edita después).
+  direccionEnvio  String?           @db.VarChar(300)
+  telefonoEnvio   String?           @db.VarChar(30)
+  empresaEnvio    String?           @db.VarChar(60)
+  numeroSeguimiento String?         @db.VarChar(80)
+  notaEnvio       String?           @db.VarChar(300)
+  fechaDespacho   DateTime?         @db.Timestamp(6)
+  /// Día en que el cliente retira en la feria (una de las fechas de esa feria)
+  fechaRetiro     DateTime?         @db.Date
+  /// Cuándo se cotizó el envío: desde ahí corre el plazo para pagar.
+  fechaCotizado   DateTime?         @db.Timestamp(6)
   Usuario         Usuario           @relation(fields: [idUsuario], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  Feria           Feria?            @relation(fields: [idFeria], references: [id], onDelete: SetNull)
   Producto_Compra Producto_Compra[]
+}
+
+/// Parámetros de envío (una sola fila, id = 1). Los edita la administradora.
+model ConfiguracionEnvio {
+  id                  Int     @id
+  montoEnvioGratis    Float   @default(50000)
+  direccionRetiro     String? @db.VarChar(200)
+  horarioRetiro       String? @db.VarChar(120)
+  instruccionesRetiro String? @db.VarChar(300)
 }
 
 model Producto_Compra {
@@ -172,6 +210,7 @@ model Feria {
   activo          Boolean      @default(true)
   fechaCreacion   DateTime     @default(now()) @db.Timestamp(6)
   fechas          FechaFeria[]
+  Compra          Compra[]
 }
 
 /// Próximas fechas de una feria.

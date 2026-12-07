@@ -17,6 +17,7 @@ import { RatingModule } from 'primeng/rating';
 import { ReseniaService } from '../../../../api/services/reseniaService/resenia.service';
 import { Resenia } from '../../interface/resenia.interface';
 import { Variante } from '../../interface/variante.interface';
+import { EnvioService } from '../../../../api/services/envioService/envio.service';
 import { ProductoCarrito } from '../../interface/productoCarrito.interface';
 
 /** Lee el mensaje de error que manda el backend ({ message } o { error }). */
@@ -40,6 +41,9 @@ export class ViewProductComponent implements OnInit, OnDestroy{
   private productoService = inject(ProductService);
   private loginService = inject(LoginService);
   private messageService = inject(MessageService);
+  private envioService = inject(EnvioService);
+  /** Se actualiza con lo que configura la administradora (por defecto, el valor inicial). */
+  montoEnvioGratis = 50000;
   private confirmationService = inject(ConfirmationService);
   private carritoService = inject(CarritoService);
   private favoritoService = inject(FavoritoService);
@@ -69,6 +73,7 @@ export class ViewProductComponent implements OnInit, OnDestroy{
   varianteSeleccionada?: Variante;
 
   ngOnInit(): void {
+    this.envioService.config().subscribe({ next: c => this.montoEnvioGratis = c.montoEnvioGratis, error: () => {} });
     this.route.paramMap.subscribe(params => {
       const id = Number(params.get('id'));
       if(!id){

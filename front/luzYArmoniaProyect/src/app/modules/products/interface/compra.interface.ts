@@ -24,5 +24,17 @@ export interface Compra{
   total: number,
   estado: string,
   paymentId?: string,
+  subtotal?: number,
+  costoEnvio?: number | null,
+  tipoEnvio?: string | null,
+  estadoEnvio?: string | null,
+  direccionEnvio?: string | null,
+  telefonoEnvio?: string | null,
+  empresaEnvio?: string | null,
+  numeroSeguimiento?: string | null,
+  notaEnvio?: string | null,
+  fechaDespacho?: string | null,
+  fechaRetiro?: string | null,
+  feria?: { id: number, nombre: string, direccion: string, localidad: string | null, horario: string | null } | null,
   productos?: CompraProducto[]
 }

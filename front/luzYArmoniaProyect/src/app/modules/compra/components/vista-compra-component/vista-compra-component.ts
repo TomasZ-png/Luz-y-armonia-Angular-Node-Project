@@ -5,10 +5,14 @@ import { Compra } from '../../../products/interface/compra.interface';
 import { Producto } from '../../../products/interface/product.interface';
 import { environment } from '../../../../../environments/environment';
 import { estadoCompraVisual } from '../estado-compra';
+import { EnvioService } from '../../../../api/services/envioService/envio.service';
+import { ConfigEnvio } from '../../../envios/envio.interface';
+import { SeleccionEnvioComponent } from '../seleccion-envio/seleccion-envio';
+import { SeguimientoEnvioComponent } from '../seguimiento-envio/seguimiento-envio';
 
 @Component({
   selector: 'app-vista-compra-component',
-  imports: [RouterLink],
+  imports: [RouterLink, SeleccionEnvioComponent, SeguimientoEnvioComponent],
   templateUrl: './vista-compra-component.html',
   styleUrl: './vista-compra-component.css',
 })
@@ -17,6 +21,9 @@ export class VistaCompraComponent implements OnInit{
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private compraService = inject(CompraService);
+  private envioService = inject(EnvioService);
+  config?: ConfigEnvio;
+  editandoEnvio = false;
   private idCompra = Number(this.route.snapshot.paramMap.get('id'));
   backImageUrl = environment.img_url;
   pagoPendiente: boolean = false;
@@ -28,6 +35,36 @@ export class VistaCompraComponent implements OnInit{
   pagando = false;
 
   ngOnInit(){
+    this.cargarCompra(this.idCompra);
+    this.envioService.config().subscribe({ next: c => this.config = c, error: () => {} });
+  }
+
+  /** Mientras no se pagó se puede elegir o cambiar la forma de entrega. */
+  get puedeElegirEnvio(): boolean {
+    return ['CREADA', 'PENDIENTE_PAGO', 'ESPERANDO_ENVIO'].includes(this.compra?.estado ?? '');
+  }
+
+  get esperandoEnvio(): boolean {
+    return this.compra?.estado === 'ESPERANDO_ENVIO';
+  }
+
+  /** El resumen de pago se muestra mientras falta pagar o cotizar el envío. */
+  get mostrarResumen(): boolean {
+    return this.pagoPendiente || this.esperandoEnvio;
+  }
+
+  get subtotal(): number {
+    return this.compra?.subtotal ?? this.compra?.total ?? 0;
+  }
+
+  get textoEnvio(): string {
+    if (!this.compra?.tipoEnvio) return 'Elegí la entrega';
+    if (this.esperandoEnvio) return 'A cotizar';
+    return this.compra.costoEnvio ? '$' + this.compra.costoEnvio : 'Gratis';
+  }
+
+  alGuardarEnvio(){
+    this.editandoEnvio = false;
     this.cargarCompra(this.idCompra);
   }
 

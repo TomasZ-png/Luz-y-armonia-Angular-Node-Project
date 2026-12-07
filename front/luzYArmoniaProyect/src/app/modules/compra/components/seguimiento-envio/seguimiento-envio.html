@@ -1,0 +1,45 @@
+<dl class="datos">
+  <div><dt>Entrega</dt><dd>{{ tipoTexto }} @if (costoTexto) { <span class="chip" [class.chip-exito]="costoTexto === 'Gratis'" [class.chip-aviso]="costoTexto === 'A cotizar'" [class.chip-arena]="costoTexto !== 'Gratis' && costoTexto !== 'A cotizar'">{{ costoTexto }}</span> }</dd></div>
+  @if (compra.feria) {
+    <div><dt>Feria</dt><dd>{{ compra.feria.nombre }}<small class="texto-suave">{{ compra.feria.direccion }}@if (compra.feria.localidad) {, {{ compra.feria.localidad }}}</small></dd></div>
+  }
+  @if (fechaRetiroTexto) {
+    <div><dt>Día de retiro</dt><dd class="dia">{{ fechaRetiroTexto }}</dd></div>
+  }
+  @if (compra.tipoEnvio === 'PUNTO_ENCUENTRO') {
+    <div><dt>Zona sugerida</dt><dd>{{ compra.direccionEnvio || 'Sin definir' }}<small class="texto-suave">Te escribimos por WhatsApp para coordinar el lugar y el horario.</small></dd></div>
+  } @else if (compra.direccionEnvio) {
+    <div><dt>Dirección</dt><dd>{{ compra.direccionEnvio }}</dd></div>
+  }
+  @if (compra.empresaEnvio) {
+    <div><dt>Empresa</dt><dd>{{ compra.empresaEnvio }}</dd></div>
+  }
+  @if (compra.numeroSeguimiento) {
+    <div><dt>Número de seguimiento</dt><dd class="seguimiento">{{ compra.numeroSeguimiento }}</dd></div>
+  }
+  @if (compra.notaEnvio) {
+    <div><dt>Mensaje del vendedor</dt><dd>{{ compra.notaEnvio }}</dd></div>
+  }
+</dl>
+
+@if (compra.estado === 'ESPERANDO_ENVIO') {
+  <p class="alerta alerta-info"><span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>Estamos calculando el costo de tu envío. Cuando esté listo vas a poder pagar desde acá.</p>
+}
+
+@if (pagada) {
+  <ol class="pasos" aria-label="Estado de tu entrega">
+    @for (paso of pasos; track paso; let i = $index) {
+      <li [class.hecho]="i < actual || entregado" [class.actual]="i === actual && !entregado">
+        <span class="punto"><span class="material-symbols-outlined" aria-hidden="true">{{ i < actual || entregado ? 'check' : '' }}</span></span>
+        <span class="paso-texto">{{ paso }}</span>
+      </li>
+    }
+  </ol>
+
+  @if (compra.estadoEnvio === 'DESPACHADO' && enlace) {
+    <a class="btn btn-secundario" [href]="enlace" target="_blank" rel="noopener noreferrer">
+      <span class="material-symbols-outlined" aria-hidden="true">travel_explore</span> Seguir mi envío
+    </a>
+    <p class="texto-suave nota">Se abre la página de {{ compra.empresaEnvio }}: pegá ahí tu número de seguimiento.</p>
+  }
+}

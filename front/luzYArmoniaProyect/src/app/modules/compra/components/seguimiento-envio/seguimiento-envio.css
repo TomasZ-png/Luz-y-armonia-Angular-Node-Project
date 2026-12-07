@@ -1,0 +1,21 @@
+:host { display: block; }
+.datos { margin: 0 0 14px; display: grid; gap: 8px; }
+.datos div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--crema); border-radius: var(--radio-chico); }
+.datos dt { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-suave); }
+.datos dd { margin: 0; font-weight: 500; display: flex; flex-direction: column; gap: 2px; }
+.datos dd .chip { align-self: flex-start; margin-top: 4px; }
+.datos dd small { font-weight: 400; }
+.seguimiento { font-family: ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+.alerta { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; }
+.alerta .material-symbols-outlined { font-size: 22px; flex: none; }
+
+.pasos { list-style: none; margin: 18px 0; padding: 0; display: flex; }
+.pasos li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; text-align: center; font-size: 12.5px; color: var(--texto-suave); }
+.pasos li:not(:last-child)::after { content: ''; position: absolute; top: 13px; left: calc(50% + 16px); right: calc(-50% + 16px); height: 3px; border-radius: 2px; background: var(--arena-borde); }
+.pasos li.hecho:not(:last-child)::after { background: var(--exito); }
+.punto { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 3px solid var(--arena-borde); display: grid; place-items: center; z-index: 1; }
+.punto .material-symbols-outlined { font-size: 16px; color: #fff; }
+.pasos li.hecho .punto { background: var(--exito); border-color: var(--exito); }
+.pasos li.actual .punto { border-color: var(--rosa-fuerte); box-shadow: 0 0 0 4px var(--rosa-claro); }
+.pasos li.actual { color: var(--texto); font-weight: 600; }
+.nota { font-size: 12.5px; margin: 8px 0 0; }

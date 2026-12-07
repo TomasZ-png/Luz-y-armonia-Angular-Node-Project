@@ -1,0 +1,51 @@
+:host { display: block; }
+.opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.opcion { display: flex; align-items: center; gap: 12px; text-align: left; padding: 14px 16px; border: 1.5px solid var(--arena-borde); border-radius: var(--radio); background: #fff; font: inherit; color: var(--texto); cursor: pointer; transition: var(--transicion); }
+.opcion:hover { border-color: var(--rosa); }
+.opcion.elegida { border-color: var(--rosa-fuerte); background: var(--rosa-claro); box-shadow: 0 0 0 1px var(--rosa-fuerte); }
+.opcion > .material-symbols-outlined { font-size: 28px; color: var(--rosa-fuerte); flex: none; }
+.opcion-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.opcion-texto strong { font-weight: 600; }
+.opcion-texto small { color: var(--texto-suave); font-size: 12.5px; line-height: 1.35; }
+
+.detalle-envio { margin-top: 18px; }
+.ayuda { margin: 14px 0 10px; font-weight: 500; color: var(--cacao); }
+.alerta { display: flex; align-items: flex-start; gap: 10px; margin: 0; }
+.alerta .material-symbols-outlined { font-size: 22px; flex: none; }
+
+.lista-ferias { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; }
+.feria { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--arena-borde); border-radius: var(--radio-chico); background: #fff; cursor: pointer; transition: var(--transicion); }
+.feria:hover { border-color: var(--rosa); }
+.feria.elegida { border-color: var(--rosa-fuerte); background: var(--rosa-claro); }
+.feria input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--rosa-fuerte); flex: none; }
+.feria-datos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.feria-datos small { font-size: 12.5px; }
+
+.datos { margin: 0 0 10px; display: grid; gap: 8px; }
+.datos div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--crema); border-radius: var(--radio-chico); }
+.datos dt { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-suave); }
+.datos dd { margin: 0; font-weight: 500; }
+
+.formulario { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.formulario .campo { grid-column: span 3; margin: 0; }
+.formulario .campo.ancho { grid-column: 1 / -1; }
+.formulario .campo.grande { grid-column: span 4; }
+.formulario .campo.chico { grid-column: span 2; }
+
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+@media (max-width: 520px) {
+  .formulario .campo, .formulario .campo.grande { grid-column: 1 / -1; }
+  .formulario .campo.chico { grid-column: span 3; }
+  .confirmar { width: 100%; }
+}
+
+.fechas-retiro { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.fecha-retiro { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--crema); border: 1px solid var(--arena-borde); font-size: 12.5px; text-transform: capitalize; }
+.fecha-retiro small { text-transform: none; color: var(--texto-suave); }
+.fecha-retiro.hoy { background: var(--rosa-fuerte); border-color: var(--rosa-fuerte); color: #fff; }
+.fecha-retiro.hoy small { color: #fff; }
+.fecha-retiro { cursor: pointer; font: inherit; font-size: 12.5px; transition: var(--transicion); }
+.fecha-retiro:hover { border-color: var(--rosa-fuerte); }
+.fecha-retiro.marcada { background: var(--rosa-fuerte); border-color: var(--rosa-fuerte); color: #fff; font-weight: 600; }
+.fecha-retiro.marcada small { color: #fff; }

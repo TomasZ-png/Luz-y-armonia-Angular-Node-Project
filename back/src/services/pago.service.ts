@@ -15,8 +15,16 @@ export class MercadoPagoService {
       throw new Error('La compra no existe');
     }
 
+    if(compra.estado === 'ESPERANDO_ENVIO'){
+      throw new Error('Estamos calculando el costo de tu envío. Te avisamos en cuanto esté listo para pagar.');
+    }
+
     if(!['CREADA', 'PENDIENTE_PAGO'].includes(compra.estado)){
       throw new Error('Esta compra ya no se puede pagar.');
+    }
+
+    if(!compra.tipoEnvio){
+      throw new Error('Elegí cómo querés recibir tu pedido antes de pagar.');
     }
 
     const items = await this.compraRepository.getItemsOfCompraByCompraId(compraId);
@@ -27,7 +35,8 @@ export class MercadoPagoService {
 
     // Si un precio cambió desde que se creó la compra, no se cobra un monto distinto al registrado.
     const totalActual = items.reduce((acc, item) => acc + item.VarianteProducto.precio * item.cantidad, 0);
-    if(Math.abs(totalActual - compra.total) > 0.01){
+    const costoEnvio = compra.costoEnvio ?? 0;
+    if(Math.abs(totalActual - compra.subtotal) > 0.01 || Math.abs(totalActual + costoEnvio - compra.total) > 0.01){
       throw new Error('Los precios cambiaron desde que se generó la compra. Volvé a comprar el producto.');
     }
 
@@ -49,6 +58,17 @@ export class MercadoPagoService {
         pending: urlCompra,
       },
     };
+
+    // El envío va como un ítem más, así Mercado Pago cobra exactamente compra.total.
+    if(costoEnvio > 0){
+      preference.items.push({
+        id: 'envio',
+        title: 'Envío',
+        quantity: 1,
+        unit_price: costoEnvio,
+        currency_id: 'ARS',
+      });
+    }
 
     // Antes estaba fija a un túnel de ngrok. Configurala en back/.env (MP_WEBHOOK_URL).
     if(process.env.MP_WEBHOOK_URL){

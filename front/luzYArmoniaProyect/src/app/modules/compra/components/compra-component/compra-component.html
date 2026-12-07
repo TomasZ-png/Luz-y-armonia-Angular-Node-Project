@@ -55,6 +55,10 @@
               </div>
             </div>
 
+            @if (textoEntrega(compra)) {
+              <p class="entrega-linea"><span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>{{ textoEntrega(compra) }}</p>
+            }
+
             <div class="productos-compra">
               @for (producto of compra.productos; track producto.id) {
                 <div class="producto-item" (click)="redirectToVistaProducto(producto.producto!)">

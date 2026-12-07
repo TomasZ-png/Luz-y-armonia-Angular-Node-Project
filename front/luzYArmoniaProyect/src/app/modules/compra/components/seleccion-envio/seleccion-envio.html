@@ -1,0 +1,130 @@
+<div class="opciones" role="radiogroup" aria-label="Cómo querés recibir tu pedido">
+  <button type="button" role="radio" class="opcion" [class.elegida]="tipo === 'RETIRO_FERIA'" [attr.aria-checked]="tipo === 'RETIRO_FERIA'" (click)="elegir('RETIRO_FERIA')">
+    <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+    <span class="opcion-texto"><strong>Retirar en una feria</strong><small>Gratis · elegís en cuál</small></span>
+  </button>
+
+  @if (hayRetiroCasa) {
+    <button type="button" role="radio" class="opcion" [class.elegida]="tipo === 'RETIRO_DOMICILIO'" [attr.aria-checked]="tipo === 'RETIRO_DOMICILIO'" (click)="elegir('RETIRO_DOMICILIO')">
+      <span class="material-symbols-outlined" aria-hidden="true">home_pin</span>
+      <span class="opcion-texto"><strong>Pasar a buscarlo</strong><small>Gratis · coordinamos el horario</small></span>
+    </button>
+  }
+
+  <button type="button" role="radio" class="opcion" [class.elegida]="tipo === 'PUNTO_ENCUENTRO'" [attr.aria-checked]="tipo === 'PUNTO_ENCUENTRO'" (click)="elegir('PUNTO_ENCUENTRO')">
+    <span class="material-symbols-outlined" aria-hidden="true">handshake</span>
+    <span class="opcion-texto"><strong>Punto de encuentro</strong><small>Gratis · lo coordinamos por WhatsApp</small></span>
+  </button>
+
+  <button type="button" role="radio" class="opcion" [class.elegida]="tipo === 'ENVIO_DOMICILIO'" [attr.aria-checked]="tipo === 'ENVIO_DOMICILIO'" (click)="elegir('ENVIO_DOMICILIO')">
+    <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
+    <span class="opcion-texto">
+      <strong>Envío a tu casa</strong>
+      <small>{{ esGratis ? 'Gratis en esta compra' : 'Costo a cotizar según tu dirección' }}</small>
+    </span>
+  </button>
+</div>
+
+@if (tipo === 'RETIRO_FERIA') {
+  <div class="detalle-envio">
+    @if (config.ferias.length) {
+      <p class="ayuda">¿En qué feria querés retirarlo?</p>
+      <div class="lista-ferias">
+        @for (f of config.ferias; track f.id) {
+          <label class="feria" [class.elegida]="idFeria === f.id">
+            <input type="radio" name="feria" [value]="f.id" [ngModel]="idFeria" (ngModelChange)="elegirFeria(f.id)">
+            <span class="feria-datos">
+              <strong>{{ f.nombre }}</strong>
+              <small class="texto-suave">{{ f.direccion }}@if (f.localidad) {, {{ f.localidad }}}</small>
+              @if (f.diasHabituales || f.horario) {
+                <small class="texto-suave">{{ f.diasHabituales }}@if (f.diasHabituales && f.horario) { · }{{ f.horario }}</small>
+              }
+              @if (f.fechas.length) {
+                <span class="fechas-retiro">
+                  <small class="texto-suave">Elegí el día:</small>
+                  @for (x of f.fechas; track x.fecha) {
+                    <button type="button" class="fecha-retiro" [class.hoy]="esHoy(x.fecha)" [class.marcada]="idFeria === f.id && fechaRetiro === x.fecha.slice(0, 10)" (click)="elegirFecha(f.id, x.fecha, $event)">{{ esHoy(x.fecha) ? "¡Hoy!" : fechaCorta(x.fecha) }}@if (x.horario) { <small>{{ x.horario }}</small> }</button>
+                  }
+                </span>
+              } @else {
+                <small class="texto-suave">Todavía no hay fechas cargadas en esta feria: elegí otra o el punto de encuentro.</small>
+              }
+            </span>
+          </label>
+        }
+      </div>
+    } @else {
+      <p class="alerta alerta-aviso">Por ahora no hay ferias cargadas. Elegí otra forma de entrega.</p>
+    }
+  </div>
+}
+
+@if (tipo === 'PUNTO_ENCUENTRO') {
+  <div class="detalle-envio">
+    <p class="texto-suave">Nos ponemos de acuerdo por WhatsApp en un lugar y horario que te queden cómodos. Dejanos tu teléfono para escribirte.</p>
+    <div class="formulario">
+      <div class="campo ancho"><label for="tel-encuentro">Teléfono (WhatsApp)</label>
+        <input id="tel-encuentro" type="tel" inputmode="tel" autocomplete="tel" [(ngModel)]="telefonoEncuentro" placeholder="Ej: 3424 123456"></div>
+      <div class="campo ancho"><label for="zona">Zona o lugar que te queda bien <small class="texto-suave">(opcional)</small></label>
+        <input id="zona" maxlength="200" [(ngModel)]="zonaEncuentro" placeholder="Ej: cerca de la estación, plaza del barrio"></div>
+    </div>
+  </div>
+}
+
+@if (tipo === 'RETIRO_DOMICILIO') {
+  <div class="detalle-envio">
+    <dl class="datos">
+      <div><dt>Dirección</dt><dd>{{ config.direccionRetiro }}</dd></div>
+      @if (config.horarioRetiro) { <div><dt>Horario</dt><dd>{{ config.horarioRetiro }}</dd></div> }
+    </dl>
+    <p class="texto-suave">{{ config.instruccionesRetiro || 'Cuando esté listo tu pedido nos ponemos en contacto para coordinar.' }}</p>
+  </div>
+}
+
+@if (tipo === 'ENVIO_DOMICILIO') {
+  <div class="detalle-envio">
+    @if (esGratis) {
+      <p class="alerta alerta-exito"><span class="material-symbols-outlined" aria-hidden="true">celebration</span>Tu compra supera ${{ config.montoEnvioGratis }}: el envío es gratis.</p>
+    } @else {
+      <p class="alerta alerta-info">
+        <span class="material-symbols-outlined" aria-hidden="true">info</span>
+        <span>Calculamos el costo según tu dirección y te avisamos para que pagues todo junto. <strong>Con ${{ faltanParaGratis }} más en productos el envío es gratis.</strong></span>
+      </p>
+    }
+
+    <p class="ayuda">¿A dónde lo enviamos?</p>
+    <div class="formulario">
+      <div class="campo ancho"><label for="telefono">Teléfono de contacto</label>
+        <input id="telefono" type="tel" inputmode="tel" autocomplete="tel" [(ngModel)]="direccion.telefono" placeholder="Ej: 3424 123456"></div>
+      <div class="campo grande"><label for="calle">Calle</label>
+        <input id="calle" autocomplete="address-line1" [(ngModel)]="direccion.calle"></div>
+      <div class="campo chico"><label for="numero">Número</label>
+        <input id="numero" [(ngModel)]="direccion.numero"></div>
+      <div class="campo"><label for="piso">Piso / depto <small class="texto-suave">(opcional)</small></label>
+        <input id="piso" [(ngModel)]="direccion.pisoDepto"></div>
+      <div class="campo"><label for="localidad">Localidad</label>
+        <input id="localidad" autocomplete="address-level2" [(ngModel)]="direccion.localidad"></div>
+      <div class="campo"><label for="provincia">Provincia</label>
+        <select id="provincia" autocomplete="address-level1" [(ngModel)]="direccion.provincia">
+          @for (p of provincias; track p) { <option [value]="p">{{ p }}</option> }
+        </select></div>
+      <div class="campo chico"><label for="cp">Cód. postal</label>
+        <input id="cp" autocomplete="postal-code" [(ngModel)]="direccion.codigoPostal"></div>
+      <div class="campo ancho"><label for="indicaciones">Indicaciones <small class="texto-suave">(opcional)</small></label>
+        <input id="indicaciones" [(ngModel)]="direccion.indicaciones" placeholder="Ej: timbre B, portón negro"></div>
+    </div>
+  </div>
+}
+
+@if (error) {
+  <p class="alerta alerta-error" role="alert">{{ error }}</p>
+}
+
+@if (tipo) {
+  <div class="acciones">
+    <button type="button" class="btn btn-primario" [disabled]="!listo || guardando" (click)="guardar()">{{ textoBoton }}</button>
+    @if (puedeCancelar) {
+      <button type="button" class="btn btn-suave" (click)="cancelar.emit()">Cancelar</button>
+    }
+  </div>
+}

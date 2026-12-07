@@ -51,6 +51,18 @@ export class CompraComponent implements OnInit {
     })
   }
 
+  /** Línea corta con el estado de la entrega (solo para pedidos pagados). */
+  textoEntrega(compra: Compra): string {
+    if(compra.estado !== 'PAGADA') return '';
+    const retiro = compra.tipoEnvio === 'RETIRO_FERIA' || compra.tipoEnvio === 'RETIRO_DOMICILIO' || compra.tipoEnvio === 'PUNTO_ENCUENTRO';
+    switch(compra.estadoEnvio){
+      case 'ENTREGADO': return 'Entregado';
+      case 'DESPACHADO': return compra.empresaEnvio ? `En camino con ${compra.empresaEnvio}` : 'En camino';
+      case 'LISTO_PARA_RETIRAR': return 'Listo para retirar';
+      default: return retiro ? 'Preparando tu pedido para retirar' : 'Preparando tu envío';
+    }
+  }
+
   getPrimerImagen(producto: Producto){
     return producto.ImagenProducto?.length ?
     this.imageUrl + producto.ImagenProducto[0].url :
@@ -105,6 +117,14 @@ export class CompraComponent implements OnInit {
       this.color = 'rgb(255, 174, 0)';
       this.icono = 'history_toggle_off';
       this.texto = 'Pago pendiente';
+    } else if(compra.estado === 'ESPERANDO_ENVIO'){
+      this.color = 'rgb(255, 174, 0)';
+      this.icono = 'local_shipping';
+      this.texto = 'Calculando tu envío';
+    } else if(compra.estado === 'PAGADA_SIN_STOCK' || compra.estado === 'REVISAR_PAGO'){
+      this.color = 'rgb(255, 174, 0)';
+      this.icono = 'support_agent';
+      this.texto = 'Pago recibido: lo estamos revisando';
     } else if(compra.estado === 'CANCELADA'){
       this.color = 'red';
       this.icono = 'cancel';

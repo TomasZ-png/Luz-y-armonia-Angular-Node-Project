@@ -1,0 +1,148 @@
+<section class="pagina">
+  <header class="cabecera">
+    <p class="eyebrow">Panel de administración</p>
+    <h1 class="pagina-titulo">Pedidos y envíos</h1>
+    <p class="pagina-subtitulo">Cotizá envíos, preparalos y avisá cuando salen.</p>
+  </header>
+
+  <div class="pestanias" role="tablist">
+    @for (p of pestanias; track p.id) {
+      <button type="button" role="tab" class="pestania" [class.activa]="pestania === p.id" [attr.aria-selected]="pestania === p.id" (click)="elegirPestania(p.id)">
+        {{ p.texto }}
+        @if (p.cuenta) { <span class="cuenta" [class.urgente]="p.id === 'cotizar' || p.id === 'revisar'">{{ p.cuenta }}</span> }
+      </button>
+    }
+  </div>
+
+  @if (mensaje) {
+    <p class="alerta" [class.alerta-exito]="mensaje.tipo === 'exito'" [class.alerta-error]="mensaje.tipo === 'error'" role="status">
+      <span class="material-symbols-outlined" aria-hidden="true">{{ mensaje.tipo === 'exito' ? 'check_circle' : 'error' }}</span>{{ mensaje.texto }}
+    </p>
+  }
+
+  @if (pestania === 'config') {
+
+    <!-- ================= CONFIGURACIÓN ================= -->
+    <div class="tarjeta panel config">
+      <h2>Reglas de envío</h2>
+      <div class="campo">
+        <label for="monto">Envío gratis a partir de ($)</label>
+        <input id="monto" type="number" min="0" inputmode="numeric" [(ngModel)]="config.montoEnvioGratis">
+        <small class="texto-suave">Si la compra en productos llega a este monto, el envío a domicilio es gratis. Los retiros siempre son gratis.</small>
+      </div>
+
+      <h2>Retiro en tu domicilio</h2>
+      <p class="texto-suave">Si dejás la dirección vacía, esa opción no se muestra a los clientes.</p>
+      <div class="campo"><label for="dir">Dirección</label><input id="dir" [(ngModel)]="config.direccionRetiro" placeholder="Calle y número, localidad"></div>
+      <div class="campo"><label for="hor">Horario</label><input id="hor" [(ngModel)]="config.horarioRetiro" placeholder="Ej: Lunes a viernes de 17 a 20 h"></div>
+      <div class="campo"><label for="ins">Indicaciones para el cliente</label><input id="ins" [(ngModel)]="config.instruccionesRetiro" placeholder="Ej: Te avisamos por WhatsApp cuando esté listo"></div>
+
+      <button type="button" class="btn btn-primario" [disabled]="guardandoConfig" (click)="guardarConfig()">{{ guardandoConfig ? 'Guardando…' : 'Guardar configuración' }}</button>
+    </div>
+
+  } @else if (error) {
+    <p class="alerta alerta-error">No pudimos cargar los pedidos. <button type="button" class="btn btn-secundario btn-chico" (click)="cargar()">Reintentar</button></p>
+  } @else if (cargando && !datos) {
+    <p class="texto-suave">Cargando…</p>
+  } @else if (datos) {
+
+    <!-- ================= LISTA DE PEDIDOS ================= -->
+    <div class="lista" [class.recargando]="cargando">
+      @for (p of datos.pedidos; track p.id) {
+        <article class="tarjeta pedido">
+          <header class="pedido-cabecera">
+            <div>
+              <h3>Pedido #{{ p.id }}</h3>
+              <small class="texto-suave">{{ p.fecha | date: 'dd/MM/yyyy HH:mm' }}</small>
+            </div>
+            <div class="chips">
+              <span class="chip" [class]="estadoVisual(p).clase">{{ estadoVisual(p).texto }}</span>
+              @if (p.estado === 'PAGADA') { <span class="chip chip-arena">{{ textoEstadoEnvio(p) }}</span> }
+            </div>
+          </header>
+
+          <div class="cliente">
+            <strong>{{ p.cliente.nombre }} {{ p.cliente.apellido }}</strong>
+            <span class="contactos">
+              @if (telefono(p); as tel) {
+                <a [href]="'tel:' + tel"><span class="material-symbols-outlined" aria-hidden="true">call</span>{{ tel }}</a>
+                <a [href]="whatsapp(p)" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined" aria-hidden="true">chat</span>WhatsApp</a>
+              }
+              <a [href]="'mailto:' + p.cliente.correo"><span class="material-symbols-outlined" aria-hidden="true">mail</span>{{ p.cliente.correo }}</a>
+            </span>
+          </div>
+
+          <ul class="items">
+            @for (i of p.productos; track $index) {
+              <li><span class="cant">{{ i.cantidad }}×</span> {{ i.producto }} <span class="texto-suave">· {{ i.aroma }}</span></li>
+            }
+          </ul>
+
+          <dl class="entrega">
+            <div><dt>Entrega</dt><dd>{{ p.tipoEnvio ? textoTipo[p.tipoEnvio] : 'Todavía no la eligió' }}</dd></div>
+            @if (p.feria) { <div><dt>Feria</dt><dd>{{ p.feria.nombre }} <span class="texto-suave">· {{ p.feria.direccion }}</span></dd></div> }
+            @if (p.fechaRetiro) { <div><dt>Retira el</dt><dd><strong>{{ fechaLarga(p.fechaRetiro) }}</strong></dd></div> }
+            @if (p.tipoEnvio === 'PUNTO_ENCUENTRO') { <div><dt>Zona</dt><dd>{{ p.direccionEnvio || 'Sin definir: coordinar por WhatsApp' }}</dd></div> }
+            @else if (p.direccionEnvio) { <div><dt>Dirección</dt><dd>{{ p.direccionEnvio }}</dd></div> }
+            @if (p.empresaEnvio) { <div><dt>Despacho</dt><dd>{{ p.empresaEnvio }}@if (p.numeroSeguimiento) { · <span class="seguimiento">{{ p.numeroSeguimiento }}</span> }</dd></div> }
+          </dl>
+
+          <div class="montos">
+            <span>Productos {{ moneda(p.subtotal) }}</span>
+            <span>Envío {{ p.estado === 'ESPERANDO_ENVIO' ? 'a cotizar' : p.costoEnvio ? moneda(p.costoEnvio) : 'gratis' }}</span>
+            <strong>Total {{ moneda(p.total) }}</strong>
+          </div>
+
+          <!-- Acciones según en qué punto está el pedido -->
+          @if (p.estado === 'ESPERANDO_ENVIO') {
+            <div class="accion">
+              <p class="accion-titulo">Tenés que cotizar el envío a {{ p.direccionEnvio }}</p>
+              <div class="fila">
+                <div class="con-simbolo"><span>$</span><input type="number" min="0" inputmode="numeric" placeholder="Costo del envío" [(ngModel)]="costos[p.id]" [attr.aria-label]="'Costo del envío del pedido ' + p.id"></div>
+                <button type="button" class="btn btn-primario" [disabled]="trabajando.has(p.id)" (click)="cotizar(p)">Cotizar y habilitar el pago</button>
+                <button type="button" class="btn btn-secundario" [disabled]="trabajando.has(p.id)" (click)="cotizar(p, true)">Es gratis</button>
+              </div>
+              <small class="texto-suave">Cuando lo cotices, el cliente ve el costo en su pedido y puede pagar todo junto.</small>
+            </div>
+          }
+
+          @if (puedeDespachar(p)) {
+            <div class="accion">
+              <p class="accion-titulo">Cuando lo entregues al correo, cargá los datos:</p>
+              <div class="fila">
+                <select [(ngModel)]="formDespacho(p).empresa" [attr.aria-label]="'Empresa del pedido ' + p.id">
+                  @for (e of empresas; track e.nombre) { <option [value]="e.nombre">{{ e.nombre }}</option> }
+                </select>
+                <input placeholder="Número de seguimiento" [(ngModel)]="formDespacho(p).numeroSeguimiento" [attr.aria-label]="'Número de seguimiento del pedido ' + p.id">
+              </div>
+              <input class="completo" placeholder="Mensaje para el cliente (opcional)" [(ngModel)]="formDespacho(p).nota" [attr.aria-label]="'Mensaje del pedido ' + p.id">
+              <button type="button" class="btn btn-primario" [disabled]="trabajando.has(p.id)" (click)="despachar(p)">Marcar como despachado</button>
+            </div>
+          }
+
+          @if (p.estado === 'PAGADA' && esRetiro(p) && p.estadoEnvio !== 'ENTREGADO') {
+            <div class="accion fila">
+              @if (p.estadoEnvio !== 'LISTO_PARA_RETIRAR') {
+                <button type="button" class="btn btn-primario" [disabled]="trabajando.has(p.id)" (click)="cambiarEstado(p, 'LISTO_PARA_RETIRAR', 'Pedido #' + p.id + ' listo para retirar.')">Está listo para retirar</button>
+              }
+              <button type="button" class="btn btn-secundario" [disabled]="trabajando.has(p.id)" (click)="cambiarEstado(p, 'ENTREGADO', 'Pedido #' + p.id + ' entregado.')">Ya lo retiraron</button>
+            </div>
+          }
+
+          @if (p.estado === 'PAGADA' && p.estadoEnvio === 'DESPACHADO') {
+            <div class="accion fila">
+              <button type="button" class="btn btn-secundario" [disabled]="trabajando.has(p.id)" (click)="cambiarEstado(p, 'ENTREGADO', 'Pedido #' + p.id + ' entregado.')">Marcar como entregado</button>
+            </div>
+          }
+
+          @if (p.estado === 'PAGADA_SIN_STOCK' || p.estado === 'REVISAR_PAGO') {
+            <p class="alerta alerta-aviso"><span class="material-symbols-outlined" aria-hidden="true">support_agent</span>
+              El pago se recibió pero no se pudo confirmar solo (falta de stock o monto distinto). Revisalo en Mercado Pago y hablá con el cliente.</p>
+          }
+        </article>
+      } @empty {
+        <p class="vacio"><span class="material-symbols-outlined" aria-hidden="true">inbox</span>No hay pedidos en esta lista.</p>
+      }
+    </div>
+  }
+</section>

@@ -51,6 +51,9 @@
               <span class="material-symbols-outlined flecha">expand_more</span>
             </button>
             <div class="menu-lista">
+              <a routerLink="/pedidos" (click)="cerrarMenu()">
+                <span class="material-symbols-outlined">inventory_2</span> Pedidos y envíos
+              </a>
               <a routerLink="/inventario" (click)="cerrarMenu()">
                 <span class="material-symbols-outlined">price_change</span> Precios y stock
               </a>

@@ -23,7 +23,8 @@ const redondear = (n: number) => Math.round(n * 100) / 100;
 type Compras = Awaited<ReturnType<MetricasRepository['comprasPagadas']>>;
 
 function resumirCompras(compras: Compras) {
-    const ingresos = compras.reduce((s, c) => s + c.total, 0);
+    // El envío no es una venta de productos: se usa el subtotal cuando existe.
+    const ingresos = compras.reduce((s, c) => s + (c.subtotal ?? c.total), 0);
     const unidades = compras.reduce((s, c) => s + c.Producto_Compra.reduce((u, p) => u + p.cantidad, 0), 0);
     return { ingresos: redondear(ingresos), pedidos: compras.length, unidades, ticketPromedio: compras.length ? redondear(ingresos / compras.length) : 0 };
 }
@@ -93,7 +94,7 @@ export class MetricasService {
         for (const compra of compras) {
             const dia = porDia.get(diaArgentina(compra.fecha));
             if (dia) {
-                dia.ingresos += compra.total;
+                dia.ingresos += compra.subtotal ?? compra.total;
                 dia.pedidos += 1;
             }
         }

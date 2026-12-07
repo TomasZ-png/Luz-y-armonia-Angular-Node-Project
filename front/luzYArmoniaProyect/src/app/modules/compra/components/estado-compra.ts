@@ -6,6 +6,8 @@ export function estadoCompraVisual(estado: string): { texto: string, clase: stri
   switch (estado) {
     case 'PAGADA':
       return { texto: 'Pagado', clase: 'chip-exito', icono: 'check_circle' };
+    case 'ESPERANDO_ENVIO':
+      return { texto: 'Calculando tu envío', clase: 'chip-aviso', icono: 'local_shipping' };
     case 'CREADA':
     case 'PENDIENTE_PAGO':
       return { texto: 'Pago pendiente', clase: 'chip-aviso', icono: 'history_toggle_off' };

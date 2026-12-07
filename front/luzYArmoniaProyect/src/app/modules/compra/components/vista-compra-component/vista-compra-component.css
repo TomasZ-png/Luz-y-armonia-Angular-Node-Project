@@ -249,3 +249,11 @@ dd {
     position: static;
   }
 }
+
+.cambiar, .cancelar { margin-top: 12px; }
+.pago .alerta { display: flex; gap: 10px; margin: 14px 0 0; }
+
+.calificar h2 { display: flex; align-items: center; gap: 8px; }
+.calificar h2 .material-symbols-outlined { color: var(--dorado); }
+.calificar p { margin: 0 0 12px; }
+.calificar-lista { display: flex; flex-wrap: wrap; gap: 8px; }

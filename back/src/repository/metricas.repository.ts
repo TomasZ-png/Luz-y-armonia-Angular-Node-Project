@@ -10,6 +10,7 @@ export class MetricasRepository {
                 id: true,
                 fecha: true,
                 total: true,
+                subtotal: true,
                 Producto_Compra: {
                     select: {
                         cantidad: true,

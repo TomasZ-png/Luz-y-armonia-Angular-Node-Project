@@ -41,6 +41,7 @@ export class CompraService {
                 data: {
                     idUsuario,
                     total: variante.precio * cantidad,
+                    subtotal: variante.precio * cantidad,
                     Producto_Compra: {
                         create: { idVariante, cantidad }
                     }
@@ -79,6 +80,7 @@ export class CompraService {
                 data: {
                     idUsuario,
                     total,
+                    subtotal: total,
                     Producto_Compra: {
                         create: carritoUser.Mi_Carrito_Producto.map(item => ({
                             idVariante: item.idVariante,

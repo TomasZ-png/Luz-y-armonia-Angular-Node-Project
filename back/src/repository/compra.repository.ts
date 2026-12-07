@@ -1,6 +1,7 @@
 import { prisma } from "../prisma";
 
 const includeItems = {
+    Feria: { select: { id: true, nombre: true, direccion: true, localidad: true, horario: true } },
     Producto_Compra: {
         orderBy: { id: 'asc' as const },
         include: {
@@ -37,6 +38,18 @@ function mapearCompra(compra: CompraConItems){
         total: compra.total,
         estado: compra.estado,
         paymentId: compra.paymentId,
+        subtotal: compra.subtotal ?? compra.total,
+        costoEnvio: compra.costoEnvio,
+        tipoEnvio: compra.tipoEnvio,
+        estadoEnvio: compra.estadoEnvio,
+        direccionEnvio: compra.direccionEnvio,
+        telefonoEnvio: compra.telefonoEnvio,
+        empresaEnvio: compra.empresaEnvio,
+        numeroSeguimiento: compra.numeroSeguimiento,
+        notaEnvio: compra.notaEnvio,
+        fechaDespacho: compra.fechaDespacho,
+        fechaRetiro: compra.fechaRetiro,
+        feria: compra.Feria,
         productos: compra.Producto_Compra.map(pc => ({
             id: pc.id,
             cantidad: pc.cantidad,
@@ -68,17 +81,29 @@ export class CompraRepository {
         return compras.map(mapearCompra);
     }
 
-    /** Pasa a EXPIRADA las compras sin pagar de más de 24 h (una sola consulta). */
+    /**
+     * Pasa a EXPIRADA las compras sin pagar:
+     *  - 24 h desde que se crearon, o 72 h desde que se cotizó el envío (si hubo que cotizar);
+     *  - 7 días si siguen esperando que se cotice el envío.
+     */
     async expirarComprasViejas(idUsuario?: number){
-        const hace24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
-        return await prisma.compra.updateMany({
-            where: {
-                ...(idUsuario ? { idUsuario } : {}),
-                estado: { in: ['CREADA', 'PENDIENTE_PAGO'] },
-                fecha: { lt: hace24h }
-            },
-            data: { estado: 'EXPIRADA' }
-        });
+        const hace = (horas: number) => new Date(Date.now() - horas * 60 * 60 * 1000);
+        const dueno = idUsuario ? { idUsuario } : {};
+        const [normales, cotizadas, sinCotizar] = await Promise.all([
+            prisma.compra.updateMany({
+                where: { ...dueno, estado: { in: ['CREADA', 'PENDIENTE_PAGO'] }, fechaCotizado: null, fecha: { lt: hace(24) } },
+                data: { estado: 'EXPIRADA' }
+            }),
+            prisma.compra.updateMany({
+                where: { ...dueno, estado: { in: ['CREADA', 'PENDIENTE_PAGO'] }, fechaCotizado: { lt: hace(72) } },
+                data: { estado: 'EXPIRADA' }
+            }),
+            prisma.compra.updateMany({
+                where: { ...dueno, estado: 'ESPERANDO_ENVIO', fecha: { lt: hace(24 * 7) } },
+                data: { estado: 'EXPIRADA' }
+            }),
+        ]);
+        return normales.count + cotizadas.count + sinCotizar.count;
     }
 
     async actualizarEstadoCompra(idCompra: number, estado: string){

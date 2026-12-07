@@ -1,7 +1,9 @@
+import { mensajePublico } from "../services/errores";
 import { type Request, type Response } from "express"
 
 import { CompraRepository } from "../repository/compra.repository";
 import { MiCarritoRepository } from "../repository/miCarrito.repository";
+import { EnvioRepository } from "../repository/envio.repository";
 import { CompraService } from "../services/compra.service";
 
 const compraRepository = new CompraRepository();
@@ -27,9 +29,15 @@ export class CompraController {
                 return res.status(404).json({ error: "Compra no encontrada" });
             }
 
+            // La dirección de retiro solo se entrega a quien ya pagó y eligió retirar ahí.
+            if(compra.tipoEnvio === 'RETIRO_DOMICILIO' && compra.estado === 'PAGADA'){
+                const c = await new EnvioRepository().getConfig();
+                return res.status(200).json({ ...compra, datosRetiro: { direccion: c.direccionRetiro, horario: c.horarioRetiro, instrucciones: c.instruccionesRetiro } });
+            }
+
             res.status(200).json(compra);
         } catch (error:any) {
-            res.status(400).json({message: error.message});
+            res.status(400).json({message: mensajePublico(error)});
         }
     }
 
@@ -45,7 +53,7 @@ export class CompraController {
             const compra = await compraService.comprarUnidad(req.user!.id, idVariante, req.body?.cantidad);
             res.status(200).json(compra);
         } catch (error:any) {
-            res.status(400).json({message: error.message});
+            res.status(400).json({message: mensajePublico(error)});
         }
     }
 
@@ -54,7 +62,7 @@ export class CompraController {
             const compra = await compraService.comprarCarrito(req.user!.id);
             res.status(200).json(compra);
         } catch (error:any) {
-            res.status(400).json({message: error.message});
+            res.status(400).json({message: mensajePublico(error)});
         }
     }
 
@@ -63,7 +71,7 @@ export class CompraController {
             const compras = await compraService.getCompras(req.user!.id);
             res.status(200).json(compras);
         } catch (error:any) {
-            res.status(400).json({message: error.message});
+            res.status(400).json({message: mensajePublico(error)});
         }
     }
 

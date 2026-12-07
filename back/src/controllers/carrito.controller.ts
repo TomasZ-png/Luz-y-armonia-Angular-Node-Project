@@ -1,3 +1,4 @@
+import { mensajePublico } from "../services/errores";
 import { type Request, type Response } from "express"
 import { MiCarritoRepository } from "../repository/miCarrito.repository";
 import { CarritoService } from "../services/carrito.service";
@@ -20,7 +21,7 @@ export class CarritoController{
             const carrito = await carritoService.getCarritoByUserId(req.user!.id);
             res.status(200).json(carrito);
         } catch (error:any) {
-            res.status(400).json({message: error.message});
+            res.status(400).json({message: mensajePublico(error)});
         }
     }
 
@@ -35,7 +36,7 @@ export class CarritoController{
             const resultado = await carritoService.agregarProductoAlCarrito(req.user!.id, idVariante, req.body?.cantidad);
             res.status(200).json(resultado);
         } catch (error:any) {
-            res.status(400).json({message: error.message});
+            res.status(400).json({message: mensajePublico(error)});
         }
     }
 
@@ -50,7 +51,7 @@ export class CarritoController{
             const resultado = await carritoService.actualizarCantidad(req.user!.id, idVariante, req.body?.cantidad);
             res.status(200).json(resultado);
         } catch (error:any) {
-            res.status(400).json({message: error.message});
+            res.status(400).json({message: mensajePublico(error)});
         }
     }
 
@@ -65,7 +66,7 @@ export class CarritoController{
             const resultado = await carritoService.eliminarProductoDelCarrito(req.user!.id, idVariante);
             res.status(200).json(resultado);
         } catch (error:any) {
-            res.status(400).json({message: error.message});
+            res.status(400).json({message: mensajePublico(error)});
         }
     }
 }

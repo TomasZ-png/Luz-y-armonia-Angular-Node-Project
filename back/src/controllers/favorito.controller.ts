@@ -1,3 +1,4 @@
+import { mensajePublico } from "../services/errores";
 import { type Request, type Response } from "express"
 import { FavoritoRepository } from "../repository/favorito.repository"
 import { FavoritoService } from "../services/favorito.service";
@@ -19,7 +20,7 @@ export class FavoritoController{
 
             res.status(200).json(favoritos);
         } catch (error:any) {
-            res.status(400).json({error: error.message});
+            res.status(400).json({error: mensajePublico(error)});
         }
     }
 
@@ -37,7 +38,7 @@ export class FavoritoController{
             const resultado = await favoritoService.agregarAFavoritos(data)
             res.status(200).json(resultado);
         } catch (error:any) {
-            res.status(400).json({error: error.message});
+            res.status(400).json({error: mensajePublico(error)});
         }
     }
 
@@ -55,7 +56,7 @@ export class FavoritoController{
             const resultado = await favoritoService.eliminarDeFavoritos(data)
             res.status(200).json(resultado);
         } catch (error:any) {
-            res.status(400).json({error: error.message});
+            res.status(400).json({error: mensajePublico(error)});
         }
     }
 
@@ -71,7 +72,7 @@ export class FavoritoController{
             const resultado = await favoritoService.productoEnFav(idUsuario, idProducto);
             res.status(200).json(resultado);
         } catch (error:any) {
-            res.status(400).json({error: error.message});
+            res.status(400).json({error: mensajePublico(error)});
         }
     }
 }

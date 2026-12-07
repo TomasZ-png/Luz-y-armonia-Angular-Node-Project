@@ -21,6 +21,19 @@ export class ReseniaRepository{
         });
     }
 
+    /** Solo puede calificar quien compró (y pagó) el producto. */
+    async haComprado(idUsuario: number, idProducto: number){
+        const compra = await prisma.compra.findFirst({
+            where: {
+                idUsuario,
+                estado: { in: ['PAGADA', 'PAGADA_SIN_STOCK'] },
+                Producto_Compra: { some: { VarianteProducto: { idProducto } } },
+            },
+            select: { id: true },
+        });
+        return !!compra;
+    }
+
     /** Crea la reseña y recalcula promedio y cantidad desde la base, en una transacción. */
     async crearYRecalcular(data: { idUsuario: number, idProducto: number, calificacion: number, comentario: string | null }){
         return await prisma.$transaction(async (tx) => {

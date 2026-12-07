@@ -1,3 +1,4 @@
+import { mensajePublico } from "../services/errores";
 import { type Request, type Response} from 'express';
 import { UsuarioRepository } from "../repository/usuario.repository";
 import { UsuarioService } from "../services/usuario.service";
@@ -15,8 +16,9 @@ const cookieOptions = {
     sameSite: 'lax' as const,
 };
 
-function iniciarSesion(res: Response, idUsuario: number){
-    const token = jwt.sign({ sub: idUsuario }, JWT_SECRET, { expiresIn: '7d' });
+async function iniciarSesion(res: Response, idUsuario: number){
+    const version = await usuarioRepository.getTokenVersion(idUsuario) ?? 0;
+    const token = jwt.sign({ sub: idUsuario, v: version }, JWT_SECRET, { expiresIn: '7d', algorithm: 'HS256' });
     res.cookie('token', token, { ...cookieOptions, maxAge: SIETE_DIAS_MS });
 }
 
@@ -26,10 +28,10 @@ export class UsuarioController {
         try {
             const newUser = await usuarioService.signUp(req.body);
             // Queda logueado al registrarse (antes el front lo mostraba logueado pero sin cookie).
-            iniciarSesion(res, newUser.id);
+            await iniciarSesion(res, newUser.id);
             res.status(200).json({message: 'Usuario registrado correctamente', usuario: newUser});
         } catch (error:any) {
-            res.status(400).json({error: error.message});
+            res.status(400).json({error: mensajePublico(error)});
         }
     }
 
@@ -38,15 +40,19 @@ export class UsuarioController {
             const { correo, password } = req.body ?? {};
             const usuarioLogueado = await usuarioService.signIn(correo, password);
 
-            iniciarSesion(res, usuarioLogueado.id);
+            await iniciarSesion(res, usuarioLogueado.id);
 
             res.status(200).json({message: 'Usuario logueado correctamente.', usuario: usuarioLogueado})
         } catch (error:any) {
-            res.status(400).json({error: error.message})
+            res.status(400).json({error: mensajePublico(error)})
         }
     }
 
     async logout(req:Request, res:Response){
+        // Además de borrar la cookie, el token queda inválido aunque alguien lo hubiera copiado.
+        if(req.user?.id){
+            await usuarioRepository.revocarSesiones(req.user.id).catch(() => {});
+        }
         res.clearCookie('token', cookieOptions);
         res.status(200).json({ message: 'Sesión cerrada' });
     }
@@ -63,7 +69,7 @@ export class UsuarioController {
 
             res.status(200).json({ usuario: user });
         } catch (error:any) {
-            res.status(400).json({error: error.message});
+            res.status(400).json({error: mensajePublico(error)});
         }
     }
 

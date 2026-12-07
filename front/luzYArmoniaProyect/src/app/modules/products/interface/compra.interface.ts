@@ -35,6 +35,7 @@ export interface Compra{
   notaEnvio?: string | null,
   fechaDespacho?: string | null,
   fechaRetiro?: string | null,
+  datosRetiro?: { direccion: string | null, horario: string | null, instrucciones: string | null } | null,
   feria?: { id: number, nombre: string, direccion: string, localidad: string | null, horario: string | null } | null,
   productos?: CompraProducto[]
 }

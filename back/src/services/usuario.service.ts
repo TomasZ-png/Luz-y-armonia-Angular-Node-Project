@@ -1,6 +1,9 @@
 import { UsuarioRepository } from "../repository/usuario.repository";
 import bcrypt from "bcrypt";
 
+// Se compara contra este hash cuando el correo no existe, así el tiempo de respuesta no delata qué cuentas hay.
+const HASH_FALSO = bcrypt.hashSync('contraseña-inexistente', 10);
+
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export class UsuarioService{
@@ -45,9 +48,8 @@ export class UsuarioService{
         const usuario = correo ? await this.usuarioRepository.getUserByEmail(correo) : null;
 
         // Mismo mensaje en los dos casos para no revelar qué correos están registrados.
-        const passOk = usuario && typeof pass === 'string'
-            ? await bcrypt.compare(pass, usuario.password)
-            : false;
+        const clave = typeof pass === 'string' ? pass.slice(0, 72) : '';
+        const passOk = await bcrypt.compare(clave, usuario?.password ?? HASH_FALSO) && !!usuario;
 
         if(!usuario || !passOk){
             throw new Error('Correo o contraseña incorrectos.');

@@ -15,6 +15,7 @@ envioRouter.put("/direccion", isAuthenticated, c.guardarDireccion.bind(c));
 envioRouter.put("/compra/:id", isAuthenticated, c.elegirEnvio.bind(c));
 
 // Administración
+envioRouter.get("/config/admin", isAdmin, c.configAdmin.bind(c));
 envioRouter.put("/config", isAdmin, c.guardarConfig.bind(c));
 envioRouter.get("/pedidos", isAdmin, c.pedidos.bind(c));
 envioRouter.patch("/pedidos/:id/cotizar", isAdmin, c.cotizar.bind(c));

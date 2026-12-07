@@ -82,9 +82,8 @@ export class EnvioService {
         const [config, ferias] = await Promise.all([this.repo.getConfig(), this.feriaRepo.getActivas(hoyEnArgentina())]);
         return {
             montoEnvioGratis: config.montoEnvioGratis,
-            direccionRetiro: config.direccionRetiro,
-            horarioRetiro: config.horarioRetiro,
-            instruccionesRetiro: config.instruccionesRetiro,
+            // La dirección y el horario de retiro son privados: se muestran recién cuando el pedido está pagado.
+            hayRetiroDomicilio: !!config.direccionRetiro,
             ferias: ferias
                 .sort((a, b) => (a.fechas[0]?.fecha.getTime() ?? Infinity) - (b.fechas[0]?.fecha.getTime() ?? Infinity))
                 .map(f => ({
@@ -98,6 +97,11 @@ export class EnvioService {
                     fechas: f.fechas.slice(0, 6).map(x => ({ fecha: x.fecha, horario: x.horario ?? null })),
                 })),
         };
+    }
+
+    /** Configuración completa, solo para la administración. */
+    async getConfigAdmin() {
+        return this.repo.getConfig();
     }
 
     async guardarConfig(body: any) {
@@ -186,7 +190,9 @@ export class EnvioService {
         datos.estado = aCotizar ? 'ESPERANDO_ENVIO' : 'CREADA';
         datos.estadoEnvio = aCotizar ? 'A_COTIZAR' : 'PREPARANDO';
 
-        await this.repo.actualizarCompra(idCompra, datos);
+        // Atómico: si en el medio se pagó o cambió de estado, no se pisa.
+        const ok = await this.repo.actualizarCompraSi(idCompra, ESTADOS_EDITABLES, datos, true);
+        if (!ok) throw new ValidacionError('Este pedido ya no se puede modificar.');
         avisarPedido('ENVIO_ELEGIDO', idCompra);
         return { ok: true };
     }
@@ -259,13 +265,14 @@ export class EnvioService {
         if (!Number.isFinite(costo) || costo < 0 || costo > 1_000_000) throw new ValidacionError('El costo del envío no es válido.');
         const subtotal = compra.subtotal ?? compra.total;
 
-        await this.repo.actualizarCompra(id, {
+        const ok = await this.repo.actualizarCompraSi(id, ['ESPERANDO_ENVIO'], {
             costoEnvio: Math.round(costo),
             total: subtotal + Math.round(costo),
             estado: 'CREADA',
             estadoEnvio: 'PREPARANDO',
             fechaCotizado: new Date(),
         });
+        if (!ok) throw new ValidacionError('Este pedido ya no está esperando cotización (el cliente pudo haberlo cambiado).');
         avisarPedido('ENVIO_COTIZADO', id);
         return this.armarPedido(await this.pedidoExistente(id));
     }

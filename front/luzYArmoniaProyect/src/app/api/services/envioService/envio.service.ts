@@ -2,7 +2,7 @@ import { inject, Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { Observable } from "rxjs";
 import { environment } from "../../../../environments/environment";
-import { ConfigEnvio, Direccion, ElegirEnvio, ListaPedidos, Pedido } from "../../../modules/envios/envio.interface";
+import { ConfigEnvio, ConfigEnvioAdmin, Direccion, ElegirEnvio, ListaPedidos, Pedido } from "../../../modules/envios/envio.interface";
 
 @Injectable({
   providedIn: 'root'
@@ -16,7 +16,11 @@ export class EnvioService {
     return this.http.get<ConfigEnvio>(`${this.url}/config`);
   }
 
-  guardarConfig(config: Omit<ConfigEnvio, 'ferias'>): Observable<unknown> {
+  configAdmin(): Observable<ConfigEnvioAdmin> {
+    return this.http.get<ConfigEnvioAdmin>(`${this.url}/config/admin`, { withCredentials: true });
+  }
+
+  guardarConfig(config: ConfigEnvioAdmin): Observable<unknown> {
     return this.http.put(`${this.url}/config`, config, { withCredentials: true });
   }
 

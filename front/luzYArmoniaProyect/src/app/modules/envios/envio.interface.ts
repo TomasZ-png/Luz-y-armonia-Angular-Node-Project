@@ -11,12 +11,26 @@ export interface FeriaRetiro {
   fechas: { fecha: string; horario: string | null }[];
 }
 
+/** Lo que ve cualquier visitante: la dirección de retiro NO está acá (es privada). */
 export interface ConfigEnvio {
+  montoEnvioGratis: number;
+  hayRetiroDomicilio: boolean;
+  ferias: FeriaRetiro[];
+}
+
+/** Configuración completa, solo para la administración. */
+export interface ConfigEnvioAdmin {
   montoEnvioGratis: number;
   direccionRetiro: string | null;
   horarioRetiro: string | null;
   instruccionesRetiro: string | null;
-  ferias: FeriaRetiro[];
+}
+
+/** Datos de retiro que recibe quien ya pagó un pedido para retirar en el domicilio. */
+export interface DatosRetiro {
+  direccion: string | null;
+  horario: string | null;
+  instrucciones: string | null;
 }
 
 export interface Direccion {

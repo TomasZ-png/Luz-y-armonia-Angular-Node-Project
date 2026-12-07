@@ -73,11 +73,7 @@
 
 @if (tipo === 'RETIRO_DOMICILIO') {
   <div class="detalle-envio">
-    <dl class="datos">
-      <div><dt>Dirección</dt><dd>{{ config.direccionRetiro }}</dd></div>
-      @if (config.horarioRetiro) { <div><dt>Horario</dt><dd>{{ config.horarioRetiro }}</dd></div> }
-    </dl>
-    <p class="texto-suave">{{ config.instruccionesRetiro || 'Cuando esté listo tu pedido nos ponemos en contacto para coordinar.' }}</p>
+    <p class="texto-suave">Retirás tu pedido en persona, sin costo. Cuando confirmes el pago te mostramos la dirección y el horario, y nos ponemos en contacto para coordinar.</p>
   </div>
 }
 

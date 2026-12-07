@@ -1,3 +1,4 @@
+import { mensajePublico } from "../services/errores";
 import { Request, Response } from 'express';
 import { MercadoPagoService } from '../services/pago.service';
 import { CompraRepository } from '../repository/compra.repository';
@@ -23,7 +24,7 @@ export class MercadoPagoController{
                 console.error('Error de Mercado Pago:', error.response.status, error.response.data);
                 return res.status(502).json({ error: 'No se pudo iniciar el pago. Intentá de nuevo.' });
             }
-            res.status(400).json({ error: error?.message || 'Error creando preferencia' });
+            res.status(400).json({ error: mensajePublico(error) || 'Error creando preferencia' });
         }
     };
 }

@@ -15,6 +15,8 @@ model Usuario {
   password   String      @db.VarChar(255)
   rol        String      @default("USER") @db.VarChar(50)
   verificado Boolean?    @default(false)
+  /// Se incrementa al cerrar sesión: invalida todos los tokens emitidos antes.
+  tokenVersion Int       @default(0)
   /// Datos de contacto y entrega: opcionales, se piden recién al elegir envío a domicilio.
   telefono     String?   @db.VarChar(30)
   calle        String?   @db.VarChar(120)
@@ -159,6 +161,8 @@ model Resenia {
   fecha        DateTime @default(now()) @db.Timestamp(6)
   Producto     Producto @relation(fields: [idProducto], references: [id], onDelete: NoAction, onUpdate: NoAction)
   Usuario      Usuario  @relation(fields: [idUsuario], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([idUsuario, idProducto])
 }
 
 model VarianteProducto {

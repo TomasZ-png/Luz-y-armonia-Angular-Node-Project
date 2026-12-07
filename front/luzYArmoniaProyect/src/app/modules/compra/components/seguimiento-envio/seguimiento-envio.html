@@ -6,6 +6,11 @@
   @if (fechaRetiroTexto) {
     <div><dt>Día de retiro</dt><dd class="dia">{{ fechaRetiroTexto }}</dd></div>
   }
+  @if (compra.datosRetiro) {
+    <div><dt>Dónde retirar</dt><dd>{{ compra.datosRetiro.direccion }}@if (compra.datosRetiro.horario) { <small class="texto-suave">{{ compra.datosRetiro.horario }}</small> }@if (compra.datosRetiro.instrucciones) { <small class="texto-suave">{{ compra.datosRetiro.instrucciones }}</small> }</dd></div>
+  } @else if (compra.tipoEnvio === 'RETIRO_DOMICILIO' && compra.estado !== 'PAGADA') {
+    <div><dt>Dónde retirar</dt><dd>Te mostramos la dirección cuando se confirme el pago.</dd></div>
+  }
   @if (compra.tipoEnvio === 'PUNTO_ENCUENTRO') {
     <div><dt>Zona sugerida</dt><dd>{{ compra.direccionEnvio || 'Sin definir' }}<small class="texto-suave">Te escribimos por WhatsApp para coordinar el lugar y el horario.</small></dd></div>
   } @else if (compra.direccionEnvio) {

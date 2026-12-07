@@ -14,7 +14,9 @@ export class LoginComponent {
 
   private fb = inject(FormBuilder);
   private loginService = inject(LoginService);
-  error = false;
+  error = '';
+  sinVerificar = false;
+  avisoReenvio = '';
   enviando = false;
 
   formLogin = this.fb.group({
@@ -33,7 +35,9 @@ export class LoginComponent {
       password: this.formLogin.value.password!
     }
 
-    this.error = false;
+    this.error = '';
+    this.sinVerificar = false;
+    this.avisoReenvio = '';
     this.enviando = true;
     this.loginService.login(data).subscribe({
       next: (res) => {
@@ -41,11 +45,20 @@ export class LoginComponent {
         // Recarga completa para que el header muestre la sesión.
         window.location.href = '/home';
       },
-      error: () => {
-        this.error = true;
+      error: err => {
+        this.sinVerificar = !!err?.error?.sinVerificar;
+        // 403: falta confirmar el correo. 429: demasiados intentos.
+        this.error = err?.status === 403 || err?.status === 429 ? err.error?.error : 'Correo o contraseña incorrectos.';
         this.enviando = false;
       }
     })
+  }
+
+  reenviar(){
+    this.loginService.reenviarVerificacion(this.formLogin.value.correo!).subscribe({
+      next: res => this.avisoReenvio = res.message,
+      error: err => this.avisoReenvio = err?.error?.error || 'No se pudo reenviar. Probá en unos minutos.'
+    });
   }
 
 }

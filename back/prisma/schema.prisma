@@ -15,6 +15,10 @@ model Usuario {
   password   String      @db.VarChar(255)
   rol        String      @default("USER") @db.VarChar(50)
   verificado Boolean?    @default(false)
+  /// Hash del enlace para confirmar el correo. Con valor y verificado=false, la cuenta está pendiente.
+  /// (Las cuentas anteriores a la verificación no lo tienen y siguen funcionando.)
+  tokenVerificacion       String?   @unique @db.VarChar(64)
+  tokenVerificacionExpira DateTime?
   /// Se incrementa al cerrar sesión: invalida todos los tokens emitidos antes.
   tokenVersion Int       @default(0)
   /// Datos de contacto y entrega: opcionales, se piden recién al elegir envío a domicilio.

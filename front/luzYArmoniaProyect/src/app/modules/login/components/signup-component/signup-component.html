@@ -13,6 +13,15 @@
   </aside>
 
   <section class="auth-form tarjeta">
+    @if (correoPendiente) {
+      <h2>Revisá tu correo</h2>
+      <p>Te mandamos un enlace a <strong>{{ correoPendiente }}</strong>. Tocalo para activar tu cuenta (vence en 24 horas). Si no lo ves, mirá en spam.</p>
+      @if (avisoReenvio) {
+        <p class="alerta alerta-info">{{ avisoReenvio }}</p>
+      }
+      <button type="button" class="btn btn-secundario btn-bloque" (click)="reenviar()">Reenviar el correo</button>
+      <p class="cambio"><a routerLink="/login">Ir a iniciar sesión</a></p>
+    } @else {
     <h2>Crear cuenta</h2>
     <p class="texto-suave">Completá tus datos para registrarte.</p>
 
@@ -67,5 +76,6 @@
     </form>
 
     <p class="cambio">¿Ya tenés cuenta? <a routerLink="/login">Iniciá sesión</a></p>
+    }
   </section>
 </div>

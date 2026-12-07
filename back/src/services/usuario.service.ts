@@ -6,6 +6,9 @@ const HASH_FALSO = bcrypt.hashSync('contraseña-inexistente', 10);
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** La contraseña es correcta pero todavía falta confirmar el correo. */
+export class SinVerificarError extends Error {}
+
 export class UsuarioService{
 
     constructor(private usuarioRepository: UsuarioRepository){}
@@ -53,6 +56,11 @@ export class UsuarioService{
 
         if(!usuario || !passOk){
             throw new Error('Correo o contraseña incorrectos.');
+        }
+
+        // Se revisa después de la contraseña: así no se revela el estado de una cuenta ajena.
+        if(!usuario.verificado && usuario.tokenVerificacion){
+            throw new SinVerificarError('Todavía no confirmaste tu correo. Revisá tu bandeja de entrada (y el spam).');
         }
 
         return {

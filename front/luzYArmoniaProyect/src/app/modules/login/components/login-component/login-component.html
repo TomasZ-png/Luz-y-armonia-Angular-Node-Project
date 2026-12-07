@@ -41,8 +41,14 @@
       @if (error) {
         <p class="alerta alerta-error">
           <span class="material-symbols-outlined">error</span>
-          Correo o contraseña incorrectos.
+          {{ error }}
         </p>
+      }
+      @if (sinVerificar) {
+        <button type="button" class="btn btn-secundario btn-bloque" (click)="reenviar()">Reenviar el correo de confirmación</button>
+        @if (avisoReenvio) {
+          <p class="alerta alerta-info">{{ avisoReenvio }}</p>
+        }
       }
 
       <button type="submit" class="btn btn-primario btn-bloque" [disabled]="enviando">

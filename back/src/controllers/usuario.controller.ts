@@ -1,12 +1,14 @@
 import { mensajePublico } from "../services/errores";
 import { type Request, type Response} from 'express';
 import { UsuarioRepository } from "../repository/usuario.repository";
-import { UsuarioService } from "../services/usuario.service";
+import { SinVerificarError, UsuarioService } from "../services/usuario.service";
 import jwt from 'jsonwebtoken';
+import { VerificacionService, verificacionActiva } from '../services/verificacion.service';
 import { JWT_SECRET } from '../middlewares/jwt.middleware';
 
 const usuarioRepository = new UsuarioRepository();
 const usuarioService = new UsuarioService(usuarioRepository);
+const verificacionService = new VerificacionService(usuarioRepository);
 
 const SIETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -27,7 +29,12 @@ export class UsuarioController {
     async signUp(req:Request, res:Response){
         try {
             const newUser = await usuarioService.signUp(req.body);
-            // Queda logueado al registrarse (antes el front lo mostraba logueado pero sin cookie).
+            if(verificacionActiva()){
+                // No queda logueado hasta confirmar que el correo es suyo.
+                await verificacionService.enviarEnlace(newUser.id, newUser.correo);
+                return res.status(200).json({ message: 'Te enviamos un correo para confirmar tu cuenta.', requiereVerificacion: true });
+            }
+
             await iniciarSesion(res, newUser.id);
             res.status(200).json({message: 'Usuario registrado correctamente', usuario: newUser});
         } catch (error:any) {
@@ -44,8 +51,29 @@ export class UsuarioController {
 
             res.status(200).json({message: 'Usuario logueado correctamente.', usuario: usuarioLogueado})
         } catch (error:any) {
+            if(error instanceof SinVerificarError){
+                return res.status(403).json({ error: error.message, sinVerificar: true });
+            }
             res.status(400).json({error: mensajePublico(error)})
         }
+    }
+
+    async verificar(req:Request, res:Response){
+        try {
+            await verificacionService.verificar(req.body?.token);
+            res.status(200).json({ message: 'Correo confirmado. Ya podés iniciar sesión.' });
+        } catch (error:any) {
+            res.status(400).json({ error: mensajePublico(error) });
+        }
+    }
+
+    async reenviarVerificacion(req:Request, res:Response){
+        try {
+            await verificacionService.reenviar(req.body?.correo);
+        } catch (error) {
+            console.error(error);
+        }
+        res.status(200).json({ message: 'Si hay una cuenta pendiente con ese correo, te mandamos un enlace nuevo.' });
     }
 
     async logout(req:Request, res:Response){

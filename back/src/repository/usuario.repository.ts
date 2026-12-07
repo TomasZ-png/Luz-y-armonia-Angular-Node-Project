@@ -34,6 +34,19 @@ export class UsuarioRepository {
         });
     }
 
+    async guardarTokenVerificacion(id: number, tokenVerificacion: string, tokenVerificacionExpira: Date){
+        await prisma.usuario.update({ where: { id }, data: { tokenVerificacion, tokenVerificacionExpira, verificado: false } });
+    }
+
+    /** Atómico: el enlace sirve una sola vez y solo si no venció. */
+    async marcarVerificado(tokenVerificacion: string){
+        const r = await prisma.usuario.updateMany({
+            where: { tokenVerificacion, tokenVerificacionExpira: { gt: new Date() } },
+            data: { verificado: true, tokenVerificacion: null, tokenVerificacionExpira: null },
+        });
+        return r.count === 1;
+    }
+
     async getTokenVersion(id: number){
         const u = await prisma.usuario.findUnique({ where: { id }, select: { tokenVersion: true } });
         return u ? u.tokenVersion : null;

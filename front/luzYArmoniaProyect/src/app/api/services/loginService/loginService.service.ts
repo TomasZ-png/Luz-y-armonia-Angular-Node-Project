@@ -35,6 +35,14 @@ export class LoginService{
     return this.http.post(`${this.url}/login`, data, { withCredentials: true });
   }
 
+  verificarCorreo(token: string): Observable<any>{
+    return this.http.post(`${this.url}/verificar`, { token });
+  }
+
+  reenviarVerificacion(correo: string): Observable<any>{
+    return this.http.post(`${this.url}/reenviar-verificacion`, { correo });
+  }
+
   /**
    * Guarda solo datos para mostrar (nombre, rol). La seguridad real la decide el backend
    * con la cookie: cambiar el rol acá no da permisos.

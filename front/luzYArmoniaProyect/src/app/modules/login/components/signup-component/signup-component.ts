@@ -17,6 +17,9 @@ export class SignupComponent {
   private loginService = inject(LoginService);
   errorRegistro = '';
   enviando = false;
+  /** Correo al que se mandó el enlace; mientras tiene valor se muestra el aviso. */
+  correoPendiente = '';
+  avisoReenvio = '';
 
   formSignUp = this.fb.group({
     nombre: ['', Validators.required],
@@ -35,6 +38,11 @@ export class SignupComponent {
     this.enviando = true;
     this.loginService.registrarse(this.formSignUp.value).subscribe({
       next: (res) => {
+        if (res.requiereVerificacion) {
+          this.correoPendiente = this.formSignUp.value.correo!.trim();
+          this.enviando = false;
+          return;
+        }
         this.loginService.guardarUsuarioEnSession(res.usuario);
         // Recarga completa para que el header muestre la sesión.
         window.location.href = '/home';
@@ -44,6 +52,13 @@ export class SignupComponent {
         this.enviando = false;
       }
     })
+  }
+
+  reenviar(){
+    this.loginService.reenviarVerificacion(this.correoPendiente).subscribe({
+      next: res => this.avisoReenvio = res.message,
+      error: err => this.avisoReenvio = err?.error?.error || 'No se pudo reenviar. Probá en unos minutos.'
+    });
   }
 
   isInvalid(controlFormName:string){

@@ -26,6 +26,9 @@ export const limiteLogin = limite(15, 10, { skipSuccessfulRequests: true });
 /** Contra la creación de cuentas en masa. */
 export const limiteRegistro = limite(60, 5);
 
+/** Confirmar correo y reenviar el enlace. */
+export const limiteVerificacion = limite(60, 10);
+
 /** Reseñas: pocas por hora y por IP. */
 export const limiteResenias = limite(60, 20);
 
